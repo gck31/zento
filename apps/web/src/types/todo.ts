@@ -3,12 +3,12 @@ export type ProfileId = 'personal' | 'work';
 export type TabId = 'today' | 'inbox' | 'home' | 'horizons' | 'sync';
 export type TaskBucket = 'today' | 'inbox' | 'goal';
 export type MascotMood =
-  | 'hyped'
-  | 'chill'
-  | 'side_eye'
-  | 'dramatic_sad'
-  | 'villain'
-  | 'party';
+  | 'celebratory'
+  | 'happy'
+  | 'idle'
+  | 'sad'
+  | 'scolding'
+  | 'angry';
 
 export interface TodoItem {
   id: string;

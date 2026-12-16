@@ -48,6 +48,11 @@ private fun WidgetContent(p: Palette, profile: String, v: WidgetStore.ProfileVie
     val white = ColorProvider(Color.White)
     val muted = ColorProvider(Color(0xCCFFFFFF))
     val other = if (profile == WidgetStore.WORK) "Personal" else "Work"
+    val moodColor = when (v.mood) {
+        "angry" -> ColorProvider(Color(0xFFFB7185))
+        "scolding" -> ColorProvider(Color(0xFFFBBF24))
+        else -> ColorProvider(p.accent)
+    }
 
     Column(
         modifier = GlanceModifier
@@ -63,15 +68,15 @@ private fun WidgetContent(p: Palette, profile: String, v: WidgetStore.ProfileVie
                 style = TextStyle(color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 modifier = GlanceModifier.defaultWeight(),
             )
-            // >= 48dp tap target, no swipe needed.
+            // >= 44dp tap target, button tap only (no horizontal swipe).
             Text(
                 text = "Switch to $other",
                 style = TextStyle(color = ColorProvider(p.bg), fontSize = 12.sp, fontWeight = FontWeight.Bold),
                 modifier = GlanceModifier
-                    .height(40.dp)
+                    .height(44.dp)
                     .background(ColorProvider(p.accent))
-                    .cornerRadius(20.dp)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .cornerRadius(22.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
                     .clickable(actionRunCallback<ToggleProfileAction>()),
             )
         }
@@ -85,8 +90,8 @@ private fun WidgetContent(p: Palette, profile: String, v: WidgetStore.ProfileVie
         }
         Spacer(GlanceModifier.height(4.dp))
         Text(
-            text = "Panda: ${v.mood.replace('_', ' ')}",
-            style = TextStyle(color = ColorProvider(p.accent), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            text = "Panda: ${v.mood}",
+            style = TextStyle(color = moodColor, fontSize = 12.sp, fontWeight = FontWeight.Medium),
         )
         v.tasks.take(3).forEach { title ->
             Text(

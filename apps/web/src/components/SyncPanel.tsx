@@ -1,7 +1,7 @@
 // apps/web/src/components/SyncPanel.tsx
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, RefreshCw, Upload, Wifi } from 'lucide-react';
+import { Download, Radar, RefreshCw, Upload, Wifi } from 'lucide-react';
 import { db } from '../db/zentoDb';
 import {
   LAST_SYNC_KEY,
@@ -12,6 +12,7 @@ import {
   saveSyncToken,
 } from '../sync/syncConfig';
 import { checkHealth, syncNow } from '../sync/syncService';
+import { discoverLanServerUrl } from '../sync/lanDiscovery';
 import { exportBackup, importBackup } from '../sync/backup';
 
 interface Props {
@@ -29,12 +30,29 @@ export function SyncPanel({ accent }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const [tokenDraft, setTokenDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [scanProgress, setScanProgress] = useState<{ checked: number; total: number } | null>(null);
   const [message, setMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const scanCtrlRef = useRef<AbortController | null>(null);
 
   const urlValue = draft ?? savedUrl;
   const tokenValue = tokenDraft ?? savedToken;
   const normalized = normalizeServerUrl(urlValue);
+  const scanning = scanProgress !== null;
+
+  useEffect(() => {
+    const onBack = (e: Event) => {
+      if (e.defaultPrevented || !scanCtrlRef.current) return;
+      scanCtrlRef.current.abort();
+      scanCtrlRef.current = null;
+      e.preventDefault();
+    };
+    window.addEventListener('zento:android-back', onBack);
+    return () => {
+      window.removeEventListener('zento:android-back', onBack);
+      scanCtrlRef.current?.abort();
+    };
+  }, []);
 
   async function run(fn: () => Promise<string>) {
     setBusy(true);
@@ -62,6 +80,37 @@ export function SyncPanel({ accent }: Props) {
         ? `Reachable: ${normalized}`
         : 'Cannot reach server. Check the IP and that the sync server is running.',
     );
+
+  const scanLan = () => {
+    if (scanCtrlRef.current) {
+      scanCtrlRef.current.abort();
+      scanCtrlRef.current = null;
+      return;
+    }
+    const ctrl = new AbortController();
+    scanCtrlRef.current = ctrl;
+    void run(async () => {
+      setScanProgress({ checked: 0, total: 506 });
+      setMessage('Scanning Wi-Fi for Zento sync server...');
+      try {
+        const found = await discoverLanServerUrl({
+          savedUrl: normalized || savedUrl,
+          signal: ctrl.signal,
+          onProgress: (checked, total) => setScanProgress({ checked, total }),
+        });
+        if (ctrl.signal.aborted) return 'Wi-Fi scan cancelled.';
+        if (!found) {
+          return 'No sync server found on 192.168.0.x / 192.168.1.x. Check same Wi-Fi & firewall.';
+        }
+        await saveServerUrl(found);
+        setDraft(null);
+        return `Found & saved ${found}`;
+      } finally {
+        scanCtrlRef.current = null;
+        setScanProgress(null);
+      }
+    });
+  };
 
   const sync = () =>
     run(async () => {
@@ -144,12 +193,26 @@ export function SyncPanel({ accent }: Props) {
 
       <button
         type="button"
+        onClick={scanLan}
+        disabled={busy && !scanning}
+        className={`${btn} w-full`}
+      >
+        <Radar className={`h-4 w-4 ${scanning ? 'animate-pulse motion-reduce:animate-none' : ''}`} />
+        <span className="tabular-nums">
+          {scanning
+            ? `Scanning ${scanProgress.checked}/${scanProgress.total} (tap to cancel)`
+            : 'Scan Wi-Fi Server'}
+        </span>
+      </button>
+
+      <button
+        type="button"
         onClick={sync}
         disabled={busy}
         className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white disabled:opacity-60"
         style={{ backgroundColor: accent }}
       >
-        <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
+        <RefreshCw className={`h-4 w-4 ${busy && !scanning ? 'animate-spin motion-reduce:animate-none' : ''}`} />
         Sync Now
       </button>
 

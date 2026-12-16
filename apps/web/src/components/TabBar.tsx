@@ -16,24 +16,29 @@ const SIDE: { id: TabId; label: string; Icon: typeof Inbox }[] = [
 ];
 
 export function TabBar({ active, onChange, accent }: Props) {
-  const btn = (t: (typeof SIDE)[number]) => (
-    <button
-      key={t.id}
-      type="button"
-      onClick={() => onChange(t.id)}
-      aria-current={active === t.id ? 'page' : undefined}
-      className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center rounded-xl text-[11px] ${
-        active === t.id ? 'font-semibold opacity-100' : 'opacity-65'
-      }`}
-    >
-      <t.Icon className="h-4 w-4" />
-      {t.label}
-    </button>
-  );
+  const btn = (t: (typeof SIDE)[number]) => {
+    const isActive = active === t.id;
+    return (
+      <button
+        key={t.id}
+        type="button"
+        onClick={() => onChange(t.id)}
+        aria-current={isActive ? 'page' : undefined}
+        className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] transition-opacity motion-reduce:transition-none ${
+          isActive ? 'font-semibold opacity-100' : 'opacity-70 hover:opacity-100'
+        }`}
+        style={isActive ? { color: 'var(--profile-accent-text)' } : undefined}
+      >
+        <t.Icon className="h-4 w-4" />
+        <span>{t.label}</span>
+      </button>
+    );
+  };
+
   return (
     <nav
       aria-label="Primary navigation"
-      className="zento-glass fixed inset-x-3 bottom-3 z-30 mx-auto flex max-w-md items-center justify-around px-2 py-1.5 shadow-2xl"
+      className="zento-glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-around px-2 py-1.5 shadow-2xl"
     >
       {SIDE.slice(0, 2).map(btn)}
       <button
@@ -41,10 +46,10 @@ export function TabBar({ active, onChange, accent }: Props) {
         onClick={() => onChange('home')}
         aria-label="Home"
         aria-current={active === 'home' ? 'page' : undefined}
-        className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full text-white transition-transform active:scale-95"
+        className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full text-white transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
         style={{
           backgroundColor: accent,
-          boxShadow: `0 10px 24px var(--profile-glow)`,
+          boxShadow: '0 10px 24px var(--profile-glow)',
           outline: active === 'home' ? '3px solid var(--profile-glow)' : undefined,
         }}
       >

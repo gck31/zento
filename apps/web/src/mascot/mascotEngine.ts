@@ -16,7 +16,7 @@ export function getProfileTheme(profile: ProfileId) {
       label: 'Work',
       primary: '#7C3AED', // Sophisticated Premium Purple
       secondary: '#090B10', // Cold Majestic Black
-      outfitLabel: profile === 'work' ? 'Velvet Blazer & Glasses' : 'Bamboo Scarf & Sky Visor',
+      outfitLabel: 'Velvet Blazer & Glasses',
     };
   }
   return {
@@ -48,7 +48,7 @@ export function evaluateMascotState(params: {
 
   if (active.length > 0 && open.length === 0) {
     return {
-      mood: 'party',
+      mood: 'celebratory',
       headline: 'Zero open items. Clean slate.',
       subline:
         profile === 'work'
@@ -62,7 +62,7 @@ export function evaluateMascotState(params: {
 
   if (hasOverdue) {
     return {
-      mood: 'villain',
+      mood: 'angry',
       headline: 'A deadline slipped past us.',
       subline:
         profile === 'work'
@@ -76,7 +76,7 @@ export function evaluateMascotState(params: {
 
   if (maxSnoozes >= 3) {
     return {
-      mood: 'side_eye',
+      mood: 'scolding',
       headline: `Snoozed ${maxSnoozes}x? Be so serious.`,
       subline: 'Either do it now, break it down, or admit you are dropping it.',
       outfitLabel: theme.outfitLabel,
@@ -87,18 +87,18 @@ export function evaluateMascotState(params: {
 
   if (idleHours >= 6 && open.length > 0) {
     return {
-      mood: 'dramatic_sad',
+      mood: 'sad',
       headline: `${Math.floor(idleHours)}h of radio silence...`,
       subline: `${open.length} ${theme.label.toLowerCase()} ${open.length === 1 ? 'task is' : 'tasks are'} waiting for you.`,
       outfitLabel: theme.outfitLabel,
-      accentHex: theme.secondary,
-      secondaryHex: theme.primary,
+      accentHex: profile === 'work' ? '#6366F1' : theme.secondary,
+      secondaryHex: theme.secondary,
     };
   }
 
   if (justCompleted || open.length <= 2) {
     return {
-      mood: 'hyped',
+      mood: 'happy',
       headline: 'Momentum is looking real good.',
       subline:
         profile === 'work'
@@ -111,7 +111,7 @@ export function evaluateMascotState(params: {
   }
 
   return {
-    mood: 'chill',
+    mood: 'idle',
     headline: `${open.length} ${theme.label.toLowerCase()} items in orbit.`,
     subline: 'Steady pace, zero panic. Tap me anytime for a nudge.',
     outfitLabel: theme.outfitLabel,

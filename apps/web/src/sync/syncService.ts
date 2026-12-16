@@ -31,7 +31,7 @@ export async function checkHealth(baseUrl: string): Promise<boolean> {
 /** Push dirty rows, merge server rows by updated_at (LWW), clear _dirty. Never throws. */
 export async function syncNow(): Promise<SyncResult> {
   const baseUrl = await getServerUrl();
-  if (!baseUrl) return { ok: false, error: 'Set the Mac server URL first.' };
+  if (!baseUrl) return { ok: false, error: 'Set the host server URL first.' };
 
   try {
     const token = await getSyncToken();
@@ -76,7 +76,7 @@ export async function syncNow(): Promise<SyncResult> {
   } catch (err) {
     const msg =
       err instanceof DOMException && err.name === 'AbortError'
-        ? 'Timed out. Is the Mac server running on the same Wi-Fi?'
+        ? 'Timed out. Is the host server running on the same Wi-Fi?'
         : err instanceof Error
           ? err.message
           : 'Sync failed';

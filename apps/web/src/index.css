@@ -4,18 +4,19 @@
 
 :root {
   --surface-bg: #F6F7F9;
-  --surface-card: rgba(255, 255, 255, 0.78);
-  --surface-glass: rgba(255, 255, 255, 0.65);
+  --surface-card: rgba(255, 255, 255, 0.82);
+  --surface-glass: rgba(255, 255, 255, 0.72);
   --text-primary: #111827;
   --text-muted: #4B5563;
-  --border-hairline: rgba(17, 24, 39, 0.1);
+  --border-hairline: rgba(17, 24, 39, 0.12);
 
   /* Personal: Forest Calm Green / Sky Peaceful Blue */
   --profile-primary: #2D6A4F;
   --profile-secondary: #38BDF8;
+  --profile-accent-text: #2D6A4F;
   --profile-glow: rgba(45, 106, 79, 0.24);
 
-  --panda-rim: rgba(255, 255, 255, 0);
+  --panda-rim: rgba(24, 24, 27, 0.12);
   --panda-outline: #18181B;
   --panda-work-rim: #7C3AED;
   --panda-glow: none;
@@ -23,11 +24,13 @@
 
 html.dark {
   --surface-bg: #0D0D0F;
-  --surface-card: rgba(17, 17, 20, 0.82);
-  --surface-glass: rgba(22, 22, 28, 0.72);
+  --surface-card: rgba(17, 17, 20, 0.84);
+  --surface-glass: rgba(22, 22, 28, 0.78);
   --text-primary: #F9FAFB;
   --text-muted: #9CA3AF;
-  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+
+  --profile-accent-text: #34D399;
 
   --panda-rim: rgba(226, 232, 240, 0.75);
   --panda-outline: #E2E8F0;
@@ -39,7 +42,15 @@ html.dark {
 [data-profile="work"] {
   --profile-primary: #7C3AED;
   --profile-secondary: #090B10;
+  --profile-accent-text: #7C3AED;
   --profile-glow: rgba(124, 58, 237, 0.28);
+}
+
+html.dark[data-profile="work"] {
+  --surface-bg: #090B10;
+  --surface-card: rgba(13, 15, 23, 0.86);
+  --surface-glass: rgba(15, 17, 26, 0.82);
+  --profile-accent-text: #A78BFA;
 }
 
 [data-profile="personal"] {

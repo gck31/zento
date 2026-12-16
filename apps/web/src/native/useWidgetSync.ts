@@ -1,5 +1,5 @@
 // apps/web/src/native/useWidgetSync.ts
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { evaluateMascotState } from '../mascot/mascotEngine';
 import type { ProfileId, TodoItem } from '../types/todo';
 import {
@@ -27,12 +27,33 @@ function buildProfile(profile: ProfileId, todos: TodoItem[], lastInteractionAt?:
 /** Pushes task/mood snapshots to the Android widget and adopts a profile toggled on the widget. */
 export function useWidgetSync(
   todos: TodoItem[],
+  loaded: boolean,
   lastInteractionAt: string | undefined,
   profile: ProfileId,
-  setProfile: (p: ProfileId) => void,
+  onAdoptProfile: (p: ProfileId) => void,
 ): void {
+  const [widgetAdopted, setWidgetAdopted] = useState<boolean>(() => !isNativeAndroid());
+
   useEffect(() => {
     if (!isNativeAndroid()) return;
+    let cancelled = false;
+    const adopt = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const fromWidget = await readWidgetProfile();
+      if (cancelled) return;
+      if (fromWidget) onAdoptProfile(fromWidget);
+      setWidgetAdopted(true);
+    };
+    void adopt();
+    document.addEventListener('visibilitychange', adopt);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', adopt);
+    };
+  }, [onAdoptProfile]);
+
+  useEffect(() => {
+    if (!isNativeAndroid() || !loaded || !widgetAdopted) return;
     const snapshot: WidgetSnapshot = {
       profile,
       updatedAt: new Date().toISOString(),
@@ -42,17 +63,5 @@ export function useWidgetSync(
       },
     };
     void pushWidgetSnapshot(snapshot);
-  }, [todos, lastInteractionAt, profile]);
-
-  useEffect(() => {
-    if (!isNativeAndroid()) return;
-    const adopt = async () => {
-      if (document.visibilityState !== 'visible') return;
-      const fromWidget = await readWidgetProfile();
-      if (fromWidget) setProfile(fromWidget);
-    };
-    void adopt();
-    document.addEventListener('visibilitychange', adopt);
-    return () => document.removeEventListener('visibilitychange', adopt);
-  }, [setProfile]);
+  }, [todos, loaded, widgetAdopted, lastInteractionAt, profile]);
 }

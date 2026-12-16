@@ -16,7 +16,6 @@ export function EnvelopeSealOverlay({ payload, onDismiss }: EnvelopeSealOverlayP
     <AnimatePresence>
       {payload && (
         <motion.div
-          onClick={onDismiss}
           initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
           animate={
             prefersReduced
@@ -28,11 +27,18 @@ export function EnvelopeSealOverlay({ payload, onDismiss }: EnvelopeSealOverlayP
                 }
           }
           exit={{ opacity: 0 }}
-          transition={{ duration: 1.15, times: [0, 0.2, 0.72, 1], ease: 'easeInOut' }}
-          className="pointer-events-auto fixed inset-x-0 bottom-28 z-50 mx-auto flex max-w-sm justify-center px-4"
+          transition={
+            prefersReduced
+              ? { duration: 0.12 }
+              : { duration: 1.15, times: [0, 0.2, 0.72, 1], ease: 'easeInOut' }
+          }
+          className="pointer-events-none fixed inset-x-0 bottom-28 z-50 mx-auto flex max-w-sm justify-center px-4"
         >
-          <div
-            className="zento-glass flex w-full items-center gap-3 px-4 py-3 shadow-xl"
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={`Dismiss sealed task notification: ${payload.title}`}
+            className="zento-glass pointer-events-auto flex min-h-[44px] w-full items-center gap-3 px-4 py-3 text-left shadow-xl"
             style={{ borderColor: accent }}
           >
             <div
@@ -43,11 +49,11 @@ export function EnvelopeSealOverlay({ payload, onDismiss }: EnvelopeSealOverlayP
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold tracking-wide uppercase opacity-75">
-                Sealed → {payload.profile} · {payload.bucket}
+                Sealed → {payload.profile} · {payload.bucket === 'goal' ? 'horizon' : payload.bucket}
               </div>
               <div className="truncate text-sm font-medium">{payload.title}</div>
             </div>
-          </div>
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

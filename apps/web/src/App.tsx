@@ -1,9 +1,10 @@
 // apps/web/src/App.tsx
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   createTodoItem,
   db,
+  setMeta,
   snoozeTodoItem,
   toggleTodoCompleted,
 } from './db/zentoDb';
@@ -21,10 +22,27 @@ import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
 import type { ProfileId, TabId, TaskBucket } from './types/todo';
 
+function readStoredProfile(): ProfileId {
+  try {
+    return localStorage.getItem('zento_profile') === 'work' ? 'work' : 'personal';
+  } catch {
+    return 'personal';
+  }
+}
+
+function readStoredDarkMode(): boolean {
+  try {
+    const saved = localStorage.getItem('zento_theme');
+    return saved ? saved === 'dark' : true;
+  } catch {
+    return true;
+  }
+}
+
 export function App() {
-  const [profile, setProfile] = useState<ProfileId>('personal');
+  const [profile, setProfile] = useState<ProfileId>(readStoredProfile);
   const [activeTab, setActiveTab] = useState<TabId>('home');
-  const [darkMode, setDarkMode] = useState<boolean>(true);
+  const [darkMode, setDarkMode] = useState<boolean>(readStoredDarkMode);
   const [quickTitle, setQuickTitle] = useState<string>('');
   const [composerOpen, setComposerOpen] = useState<boolean>(false);
   const [quickBucket, setQuickBucket] = useState<TaskBucket>('today');
@@ -37,10 +55,20 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('zento_theme', darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage quota / private mode failures.
+    }
   }, [darkMode]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-profile', profile);
+    try {
+      localStorage.setItem('zento_profile', profile);
+    } catch {
+      // Ignore storage quota / private mode failures.
+    }
   }, [profile]);
 
   useEffect(() => {
@@ -49,24 +77,66 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [envelopePayload]);
 
-  const todos = useLiveQuery(
+  // Android hardware back + Escape unwinding: close overlays/sheets/tabs before exit.
+  useEffect(() => {
+    const handleBack = (e: Event) => {
+      if (e.defaultPrevented) return;
+      if (envelopePayload) {
+        setEnvelopePayload(null);
+        e.preventDefault();
+        return;
+      }
+      if (activeTab === 'home' && composerOpen) {
+        setComposerOpen(false);
+        e.preventDefault();
+        return;
+      }
+      if (activeTab !== 'home') {
+        setActiveTab('home');
+        e.preventDefault();
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const backEvent = new CustomEvent('zento:android-back', { cancelable: true });
+      window.dispatchEvent(backEvent);
+    };
+
+    window.addEventListener('zento:android-back', handleBack);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('zento:android-back', handleBack);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [envelopePayload, activeTab, composerOpen]);
+
+  const rawTodos = useLiveQuery(
     () => db.todos.filter((item) => item.is_deleted === 0).toArray(),
     [],
-    []
   );
+  const rawMeta = useLiveQuery(() => db.meta.toArray(), []);
 
-  const metaRows = useLiveQuery(() => db.meta.toArray(), [], []);
+  const loaded = rawTodos !== undefined && rawMeta !== undefined;
+  const todos = useMemo(() => rawTodos ?? [], [rawTodos]);
+  const metaRows = useMemo(() => rawMeta ?? [], [rawMeta]);
+
   const lastInteractionAt = useMemo(
     () => metaRows.find((m) => m.key === 'last_interaction_at')?.value,
-    [metaRows]
+    [metaRows],
   );
 
   const dirtyCount = useMemo(
     () => todos.filter((t) => t._dirty === 1).length,
-    [todos]
+    [todos],
   );
 
-  useWidgetSync(todos, lastInteractionAt, profile, setProfile);
+  const adoptWidgetProfile = useCallback((next: ProfileId) => {
+    setProfile(next);
+    void setMeta('active_profile', next);
+  }, []);
+
+  useWidgetSync(todos, loaded, lastInteractionAt, profile, adoptWidgetProfile);
 
   const mascot = useMemo(
     () =>
@@ -76,7 +146,7 @@ export function App() {
         lastInteractionAt,
         justCompleted,
       }),
-    [profile, todos, lastInteractionAt, justCompleted]
+    [profile, todos, lastInteractionAt, justCompleted],
   );
 
   const visibleTodos = useMemo(() => {
@@ -87,13 +157,34 @@ export function App() {
     return byProfile.filter((t) => t.bucket === 'today');
   }, [todos, profile, activeTab]);
 
+  function handleProfileSwitch(next: ProfileId) {
+    if (next === profile) return;
+    navigator.vibrate?.(10);
+    setProfile(next);
+    void setMeta('active_profile', next);
+  }
+
+  function handleToggleTheme() {
+    setDarkMode((prev) => {
+      const next = !prev;
+      void setMeta('theme_mode', next ? 'dark' : 'light');
+      return next;
+    });
+  }
+
   async function handleAddTask(e: React.FormEvent) {
     e.preventDefault();
     const clean = quickTitle.trim();
     if (!clean) return;
 
     const bucket: TaskBucket =
-      activeTab === 'inbox' ? 'inbox' : activeTab === 'horizons' ? 'goal' : activeTab === 'today' ? 'today' : quickBucket;
+      activeTab === 'inbox'
+        ? 'inbox'
+        : activeTab === 'horizons'
+          ? 'goal'
+          : activeTab === 'today'
+            ? 'today'
+            : quickBucket;
     await createTodoItem({
       profile,
       bucket,
@@ -107,11 +198,13 @@ export function App() {
   }
 
   async function handleToggle(id: string) {
+    navigator.vibrate?.(10);
     await toggleTodoCompleted(id);
     setJustCompleted(true);
   }
 
   async function handleSnoozeTomorrow(id: string) {
+    navigator.vibrate?.(10);
     const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
     await snoozeTodoItem(id, tomorrow);
   }
@@ -126,9 +219,9 @@ export function App() {
       <AtmosphericBackdrop darkMode={darkMode} profile={profile} />
       <AppHeader
         profile={profile}
-        onProfile={setProfile}
+        onProfile={handleProfileSwitch}
         darkMode={darkMode}
-        onToggleTheme={() => setDarkMode((p) => !p)}
+        onToggleTheme={handleToggleTheme}
         dirtyCount={dirtyCount}
         accent={accentColor}
       />
@@ -143,12 +236,12 @@ export function App() {
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
                   style={{ backgroundColor: accentColor }}
                 >
-                  {mascot.mood.replace('_', ' ').toUpperCase()}
+                  {mascot.mood.toUpperCase()}
                 </span>
-                <span className="text-xs opacity-70">{mascot.outfitLabel}</span>
+                <span className="text-xs opacity-75">{mascot.outfitLabel}</span>
               </div>
-              <h1 className="text-base font-semibold leading-snug">{mascot.headline}</h1>
-              <p className="text-xs leading-relaxed opacity-75">{mascot.subline}</p>
+              <h1 className="tabular-nums text-base font-semibold leading-snug">{mascot.headline}</h1>
+              <p className="tabular-nums text-xs leading-relaxed opacity-80">{mascot.subline}</p>
             </div>
           </section>
         )}
@@ -193,7 +286,6 @@ export function App() {
         {isList && (
           <TaskList
             items={visibleTodos}
-            accent={accentColor}
             emptyLabel={`No ${profile} items here yet. Seal one above to see the panda react.`}
             onToggle={handleToggle}
             onSnooze={handleSnoozeTomorrow}

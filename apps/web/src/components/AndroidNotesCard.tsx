@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { ChevronDown, Smartphone } from 'lucide-react';
 
 const NOTES = [
-  'Same Wi-Fi: phone and Mac must be on the same network (turn off AP/client isolation on the router).',
-  'Server: run scripts/start-sync-server.sh on the Mac and enter the printed http://<ip>:8765 above.',
-  'Mac firewall: allow incoming connections for Python when macOS asks.',
+  'Same Wi-Fi: phone and host (Windows/Mac) must be on the same network (turn off AP/client isolation).',
+  'Server: run scripts/start-sync-server.ps1 (Windows) or scripts/start-sync-server.sh (Mac), or tap Scan Wi-Fi Server above.',
+  'Host firewall: allow incoming TCP connections on port 8765 (or your custom BACKEND_PORT) for Python/Docker.',
   'OriginOS / iQOO: Settings > Battery > Background power consumption > Zento > Allow high background activity.',
   'Also lock Zento in Recents and enable Auto-start so the widget keeps updating.',
   'Widget: long-press the home screen > Widgets > Zento. Tap the pill to switch Personal / Work; no swipes needed.',
@@ -24,7 +24,7 @@ export function AndroidNotesCard() {
         <span className="flex items-center gap-2">
           <Smartphone className="h-4 w-4" /> Android / OriginOS notes
         </span>
-        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-4 w-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed opacity-80">

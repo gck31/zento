@@ -46,7 +46,7 @@ object WidgetStore {
     }
 
     fun viewFor(context: Context, profile: String): ProfileView {
-        val empty = ProfileView(0, 0, 0, emptyList(), "chill", "Open Zento to sync your tasks")
+        val empty = ProfileView(0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
         val raw = snapshotJson(context) ?: return empty
         return try {
             val p = JSONObject(raw).getJSONObject("profiles").getJSONObject(profile)
@@ -57,7 +57,7 @@ object WidgetStore {
                 snoozed = p.optInt("snoozed"),
                 overdue = p.optInt("overdue"),
                 tasks = tasks,
-                mood = p.optString("mood", "chill"),
+                mood = normalizeMood(p.optString("mood", "idle")),
                 headline = p.optString("headline", ""),
             )
         } catch (e: Exception) {
@@ -66,4 +66,13 @@ object WidgetStore {
     }
 
     private fun normalize(p: String?): String = if (p == WORK) WORK else PERSONAL
+
+    private fun normalizeMood(raw: String?): String = when (raw) {
+        "celebratory", "party" -> "celebratory"
+        "happy", "hyped" -> "happy"
+        "sad", "dramatic_sad" -> "sad"
+        "scolding", "side_eye" -> "scolding"
+        "angry", "villain" -> "angry"
+        else -> "idle"
+    }
 }

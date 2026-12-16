@@ -46,7 +46,7 @@ export function QuickAddForm(p: Props) {
                 key={b}
                 type="button"
                 onClick={() => p.onBucket(b)}
-                className={`min-h-[40px] rounded-lg px-2.5 font-medium capitalize transition ${
+                className={`min-h-[40px] min-w-[44px] rounded-lg px-2.5 font-medium capitalize transition motion-reduce:transition-none ${
                   p.bucket === b ? 'text-white' : 'border border-current/15 opacity-75'
                 }`}
                 style={p.bucket === b ? { backgroundColor: p.accent } : undefined}

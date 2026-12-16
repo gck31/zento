@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/sync-server"
-PORT="${PORT:-8765}"
+PORT="${BACKEND_PORT:-${PORT:-8765}}"
 
 if [ ! -d .venv ]; then
   python3 -m venv .venv

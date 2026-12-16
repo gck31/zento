@@ -1,0 +1,33 @@
+services:
+  sync-server:
+    build:
+      context: ./sync-server
+    ports:
+      - "${BACKEND_PORT:-8765}:8765"
+    environment:
+      ZENTO_DB: /app/data/zento.db
+      ZENTO_SYNC_TOKEN: ${ZENTO_SYNC_TOKEN:-}
+      ZENTO_CORS_ORIGINS: ${ZENTO_CORS_ORIGINS:-}
+    volumes:
+      - ./sync-server/data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./apps/web
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./apps/web/src:/app/src
+      - ./apps/web/public:/app/public
+      - ./apps/web/index.html:/app/index.html
+    depends_on:
+      sync-server:
+        condition: service_healthy
+    restart: unless-stopped

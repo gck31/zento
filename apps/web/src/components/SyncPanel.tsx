@@ -3,7 +3,14 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Download, RefreshCw, Upload, Wifi } from 'lucide-react';
 import { db } from '../db/zentoDb';
-import { LAST_SYNC_KEY, SYNC_URL_KEY, normalizeServerUrl, saveServerUrl } from '../sync/syncConfig';
+import {
+  LAST_SYNC_KEY,
+  SYNC_TOKEN_KEY,
+  SYNC_URL_KEY,
+  normalizeServerUrl,
+  saveServerUrl,
+  saveSyncToken,
+} from '../sync/syncConfig';
 import { checkHealth, syncNow } from '../sync/syncService';
 import { exportBackup, importBackup } from '../sync/backup';
 
@@ -17,13 +24,16 @@ const btn =
 export function SyncPanel({ accent }: Props) {
   const pending = useLiveQuery(() => db.todos.where('_dirty').equals(1).count(), [], 0);
   const savedUrl = useLiveQuery(async () => (await db.meta.get(SYNC_URL_KEY))?.value ?? '', [], '');
+  const savedToken = useLiveQuery(async () => (await db.meta.get(SYNC_TOKEN_KEY))?.value ?? '', [], '');
   const lastSync = useLiveQuery(async () => (await db.meta.get(LAST_SYNC_KEY))?.value ?? '', [], '');
   const [draft, setDraft] = useState<string | null>(null);
+  const [tokenDraft, setTokenDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   const urlValue = draft ?? savedUrl;
+  const tokenValue = tokenDraft ?? savedToken;
   const normalized = normalizeServerUrl(urlValue);
 
   async function run(fn: () => Promise<string>) {
@@ -40,7 +50,9 @@ export function SyncPanel({ accent }: Props) {
   const save = () =>
     run(async () => {
       const saved = await saveServerUrl(urlValue);
+      await saveSyncToken(tokenValue);
       setDraft(null);
+      setTokenDraft(null);
       return saved ? `Saved ${saved}` : 'Server URL cleared';
     });
 
@@ -48,13 +60,15 @@ export function SyncPanel({ accent }: Props) {
     run(async () =>
       normalized && (await checkHealth(normalized))
         ? `Reachable: ${normalized}`
-        : 'Cannot reach server. Check the IP and that the Mac script is running.',
+        : 'Cannot reach server. Check the IP and that the sync server is running.',
     );
 
   const sync = () =>
     run(async () => {
       if (draft !== null) await saveServerUrl(draft);
+      if (tokenDraft !== null) await saveSyncToken(tokenDraft);
       setDraft(null);
+      setTokenDraft(null);
       const r = await syncNow();
       return r.ok
         ? `Synced: pushed ${r.pushed}, pulled ${r.pulled}, server total ${r.stats.total}`
@@ -75,8 +89,10 @@ export function SyncPanel({ accent }: Props) {
           <Wifi className="h-4 w-4" /> LAN Sync
         </h2>
         <p className="text-xs leading-relaxed opacity-75">
-          Run <code>scripts/start-sync-server.sh</code> on your Mac, then enter one of the printed
-          addresses. Everything keeps working offline; sync only merges when you tap Sync Now.
+          Run <code>scripts/start-sync-server.ps1</code> (Windows),{' '}
+          <code>scripts/start-sync-server.sh</code> (Mac), or Docker Compose, then enter one of the
+          printed addresses. Everything keeps working offline; sync only merges when you tap Sync
+          Now.
         </p>
       </div>
 
@@ -94,7 +110,7 @@ export function SyncPanel({ accent }: Props) {
       </div>
 
       <label className="block space-y-1.5 text-xs">
-        <span className="opacity-70">Mac server address</span>
+        <span className="opacity-70">Host server address</span>
         <input
           type="text"
           inputMode="url"
@@ -104,6 +120,17 @@ export function SyncPanel({ accent }: Props) {
           className="tabular-nums min-h-[44px] w-full rounded-xl border border-current/15 bg-transparent px-3.5 text-sm focus:outline-none"
         />
         {normalized && <span className="tabular-nums opacity-60">Will use {normalized}</span>}
+      </label>
+
+      <label className="block space-y-1.5 text-xs">
+        <span className="opacity-70">Sync key (optional, matches ZENTO_SYNC_TOKEN)</span>
+        <input
+          type="password"
+          value={tokenValue}
+          onChange={(e) => setTokenDraft(e.target.value)}
+          placeholder="Leave blank if server auth is off"
+          className="min-h-[44px] w-full rounded-xl border border-current/15 bg-transparent px-3.5 text-sm focus:outline-none"
+        />
       </label>
 
       <div className="grid grid-cols-2 gap-2">

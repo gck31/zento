@@ -2,7 +2,21 @@ node_modules/
 dist/
 build/
 .env
+.env.*
+!.env.example
+data/*.db
 *.db
 *.db-wal
 *.db-shm
+.venv/
+__pycache__/
+*.pyc
 .DS_Store
+
+# Android build outputs & signing secrets
+android/app/build/
+android/app/release/
+apps/web/android/app/build/
+apps/web/android/app/release/
+*.jks
+*.keystore

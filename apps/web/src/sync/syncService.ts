@@ -1,6 +1,6 @@
 // apps/web/src/sync/syncService.ts
 import { db, setMeta } from '../db/zentoDb';
-import { LAST_SYNC_KEY, LAST_SYNC_STATS_KEY, getServerUrl } from './syncConfig';
+import { LAST_SYNC_KEY, LAST_SYNC_STATS_KEY, getServerUrl, getSyncToken } from './syncConfig';
 import { fromServer, toServer, type ServerTodo, type SyncStats } from './syncMapper';
 
 export type SyncResult =
@@ -34,12 +34,16 @@ export async function syncNow(): Promise<SyncResult> {
   if (!baseUrl) return { ok: false, error: 'Set the Mac server URL first.' };
 
   try {
+    const token = await getSyncToken();
     const dirty = await db.todos.where('_dirty').equals(1).toArray();
     const pushedStamp = new Map(dirty.map((t) => [t.id, t.updated_at]));
 
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['X-Zento-Sync-Key'] = token;
+
     const data = await fetchJson<{ items: ServerTodo[]; stats: SyncStats }>(`${baseUrl}/api/sync`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ items: dirty.map(toServer) }),
     });
 

@@ -1,0 +1,43 @@
+"""SQLite (WAL) storage for Zento sync."""
+import os
+import sqlite3
+from pathlib import Path
+
+DB_PATH = Path(os.environ.get("ZENTO_DB", Path(__file__).resolve().parent.parent / "data" / "zento.db"))
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS todos (
+  id TEXT PRIMARY KEY,
+  profile TEXT NOT NULL,
+  bucket TEXT NOT NULL,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT '',
+  due_at TEXT,
+  recurrence TEXT NOT NULL DEFAULT 'none',
+  completed INTEGER NOT NULL DEFAULT 0,
+  snooze_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  is_deleted INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_todos_updated ON todos(updated_at);
+"""
+
+COLUMNS = [
+    "id", "profile", "bucket", "title", "category", "due_at", "recurrence",
+    "completed", "snooze_count", "created_at", "updated_at", "is_deleted",
+]
+
+
+def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH), timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    return conn
+
+
+def init_db() -> None:
+    with connect() as conn:
+        conn.executescript(SCHEMA)

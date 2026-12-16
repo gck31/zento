@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Zento syncs to a Mac on the local network over plain http://<lan-ip>:8765.
+  LAN IPs change and cannot be wildcarded in <domain-config>, so cleartext is allowed
+  app-wide. The sync server is never exposed to the internet by this app.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Zento</string>
+    <string name="title_activity_main">Zento</string>
+    <string name="package_name">com.zento.app</string>
+    <string name="custom_url_scheme">com.zento.app</string>
+    <string name="widget_description">Zento tasks and panda mood. Tap the pill to switch Personal / Work.</string>
+</resources>

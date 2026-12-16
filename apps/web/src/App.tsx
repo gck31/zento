@@ -15,6 +15,8 @@ import { AppHeader } from './components/AppHeader';
 import { TabBar } from './components/TabBar';
 import { TaskList } from './components/TaskList';
 import { QuickAddForm } from './components/QuickAddForm';
+import { AndroidNotesCard } from './components/AndroidNotesCard';
+import { useWidgetSync } from './native/useWidgetSync';
 import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
 import type { ProfileId, TabId, TaskBucket } from './types/todo';
@@ -63,6 +65,8 @@ export function App() {
     () => todos.filter((t) => t._dirty === 1).length,
     [todos]
   );
+
+  useWidgetSync(todos, lastInteractionAt, profile, setProfile);
 
   const mascot = useMemo(
     () =>
@@ -179,7 +183,12 @@ export function App() {
           />
         )}
 
-        {activeTab === 'sync' && <SyncPanel accent={accentColor} />}
+        {activeTab === 'sync' && (
+          <>
+            <SyncPanel accent={accentColor} />
+            <AndroidNotesCard />
+          </>
+        )}
 
         {isList && (
           <TaskList

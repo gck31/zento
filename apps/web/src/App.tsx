@@ -15,6 +15,7 @@ import { AppHeader } from './components/AppHeader';
 import { TabBar } from './components/TabBar';
 import { TaskList } from './components/TaskList';
 import { QuickAddForm } from './components/QuickAddForm';
+import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
 import type { ProfileId, TabId, TaskBucket } from './types/todo';
 
@@ -178,17 +179,7 @@ export function App() {
           />
         )}
 
-        {activeTab === 'sync' && (
-          <section className="zento-card space-y-2 p-4">
-            <h2 className="text-sm font-semibold">Local-First & LAN Sync Status</h2>
-            <p className="text-xs leading-relaxed opacity-75">
-              All writes are stored locally in IndexedDB (Dexie) with <code>updated_at</code>,{' '}
-              <code>is_deleted</code>, and <code>_dirty</code> flags. Next phase adds Docker
-              FastAPI + SQLite WAL sync over your local network.
-            </p>
-            <div className="tabular-nums pt-1 text-xs font-medium">Pending local changes: {dirtyCount}</div>
-          </section>
-        )}
+        {activeTab === 'sync' && <SyncPanel accent={accentColor} />}
 
         {isList && (
           <TaskList

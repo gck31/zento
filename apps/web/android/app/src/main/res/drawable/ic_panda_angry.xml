@@ -3,17 +3,33 @@
     android:height="64dp"
     android:viewportWidth="120"
     android:viewportHeight="120">
-    <!-- Ears (no red accents) -->
+    <!-- Ears (zero red accents) -->
     <path android:fillColor="#18181B" android:pathData="M13,28 A15,15 0 1,0 43,28 A15,15 0 1,0 13,28 Z" />
     <path android:fillColor="#18181B" android:pathData="M77,28 A15,15 0 1,0 107,28 A15,15 0 1,0 77,28 Z" />
-    <path android:fillColor="#7C3AED" android:fillAlpha="0.65" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
-    <path android:fillColor="#7C3AED" android:fillAlpha="0.65" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
-    <!-- Head -->
+    <path android:fillColor="#7C3AED" android:fillAlpha="0.68" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
+    <path android:fillColor="#7C3AED" android:fillAlpha="0.68" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
+    <!-- Subtle Scarf Collar (purple + amber, zero red) -->
+    <path
+        android:fillColor="#5B21B6"
+        android:strokeColor="#18181B"
+        android:strokeWidth="1.8"
+        android:pathData="M32,93 Q60,103 88,93 L84,106 Q60,113 36,106 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M54,98 L66,98 L63,109 L57,109 Z" />
+    <!-- Head & Plush Shading -->
     <path
         android:fillColor="#F8FAFC"
         android:strokeColor="#18181B"
         android:strokeWidth="3"
         android:pathData="M20,62 A40,35 0 1,0 100,62 A40,35 0 1,0 20,62 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:fillAlpha="0.32"
+        android:pathData="M24,70 Q60,94 96,70 Q88,95 60,95 Q32,95 24,70 Z" />
+    <!-- Warm Amber Cheek Blush (zero red) -->
+    <path android:fillColor="#FBBF24" android:fillAlpha="0.38" android:pathData="M26.8,70 A6.2,3.6 0 1,0 39.2,70 A6.2,3.6 0 1,0 26.8,70 Z" />
+    <path android:fillColor="#FBBF24" android:fillAlpha="0.38" android:pathData="M80.8,70 A6.2,3.6 0 1,0 93.2,70 A6.2,3.6 0 1,0 80.8,70 Z" />
     <!-- Eye patches -->
     <group android:pivotX="43" android:pivotY="58" android:rotation="-14">
         <path android:fillColor="#18181B" android:pathData="M32,58 A11,13 0 1,0 54,58 A11,13 0 1,0 32,58 Z" />
@@ -21,9 +37,15 @@
     <group android:pivotX="77" android:pivotY="58" android:rotation="14">
         <path android:fillColor="#18181B" android:pathData="M66,58 A11,13 0 1,0 88,58 A11,13 0 1,0 66,58 Z" />
     </group>
-    <!-- Intense eyes + furrowed amber/purple brows (zero red accents) -->
-    <path android:fillColor="#FFFFFF" android:pathData="M39.5,58 A4.5,4.5 0 1,0 48.5,58 A4.5,4.5 0 1,0 39.5,58 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M71.5,58 A4.5,4.5 0 1,0 80.5,58 A4.5,4.5 0 1,0 71.5,58 Z" />
+    <!-- Intense Eyes with Catchlights + Furrowed Amber Brows (zero red accents) -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38.5,58 A5,5 0 1,0 48.5,58 A5,5 0 1,0 38.5,58 Z" />
+    <path android:fillColor="#0F172A" android:pathData="M41.3,58.2 A2.7,2.7 0 1,0 46.7,58.2 A2.7,2.7 0 1,0 41.3,58.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M41.0,56.2 A1.4,1.4 0 1,0 43.8,56.2 A1.4,1.4 0 1,0 41.0,56.2 Z" />
+
+    <path android:fillColor="#FFFFFF" android:pathData="M71.5,58 A5,5 0 1,0 81.5,58 A5,5 0 1,0 71.5,58 Z" />
+    <path android:fillColor="#0F172A" android:pathData="M74.3,58.2 A2.7,2.7 0 1,0 79.7,58.2 A2.7,2.7 0 1,0 74.3,58.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M74.0,56.2 A1.4,1.4 0 1,0 76.8,56.2 A1.4,1.4 0 1,0 74.0,56.2 Z" />
+
     <path
         android:strokeColor="#F59E0B"
         android:strokeWidth="3.2"
@@ -34,8 +56,9 @@
         android:strokeWidth="3.2"
         android:strokeLineCap="round"
         android:pathData="M86,42 L68,49" />
-    <!-- Nose & scowl -->
+    <!-- Glossy Nose & Scowl -->
     <path android:fillColor="#18181B" android:pathData="M54.5,68 A5.5,3.8 0 1,0 65.5,68 A5.5,3.8 0 1,0 54.5,68 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.65" android:pathData="M56.7,66.8 A1.6,0.9 0 1,0 59.9,66.8 A1.6,0.9 0 1,0 56.7,66.8 Z" />
     <path
         android:strokeColor="#18181B"
         android:strokeWidth="2.8"

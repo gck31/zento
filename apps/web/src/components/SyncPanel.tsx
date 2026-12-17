@@ -1,8 +1,10 @@
 // apps/web/src/components/SyncPanel.tsx
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Radar, RefreshCw, Sparkles, Upload, Wifi } from 'lucide-react';
+import { HardDrive, RefreshCw, Smartphone } from 'lucide-react';
 import { db } from '../db/zentoDb';
+import { exportBackup, importBackup } from '../sync/backup';
+import { discoverLanServerUrl } from '../sync/lanDiscovery';
 import {
   LAST_SYNC_KEY,
   SYNC_TOKEN_KEY,
@@ -12,8 +14,13 @@ import {
   saveSyncToken,
 } from '../sync/syncConfig';
 import { checkHealth, syncNow } from '../sync/syncService';
-import { discoverLanServerUrl } from '../sync/lanDiscovery';
-import { exportBackup, importBackup } from '../sync/backup';
+import { BackupsView } from './sync/BackupsView';
+import { DeviceWidgetsView } from './sync/DeviceWidgetsView';
+import { SyncModeView } from './sync/SyncModeView';
+
+export type SyncHubMode = 'sync' | 'device' | 'backups';
+
+const APP_VERSION = '0.3.0';
 
 interface Props {
   accent: string;
@@ -21,21 +28,37 @@ interface Props {
   onToggleDynamicAppIcon: (enabled: boolean) => void;
 }
 
-const btn =
-  'flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-current/15 px-3 text-sm font-medium';
+const MODES: { id: SyncHubMode; label: string; Icon: typeof RefreshCw }[] = [
+  { id: 'sync', label: 'Sync', Icon: RefreshCw },
+  { id: 'device', label: 'Device & Widgets', Icon: Smartphone },
+  { id: 'backups', label: 'Backups', Icon: HardDrive },
+];
 
 export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Props) {
-  const pending = useLiveQuery(() => db.todos.where('_dirty').equals(1).count(), [], 0);
-  const savedUrl = useLiveQuery(async () => (await db.meta.get(SYNC_URL_KEY))?.value ?? '', [], '');
-  const savedToken = useLiveQuery(async () => (await db.meta.get(SYNC_TOKEN_KEY))?.value ?? '', [], '');
-  const lastSync = useLiveQuery(async () => (await db.meta.get(LAST_SYNC_KEY))?.value ?? '', [], '');
+  const [mode, setMode] = useState<SyncHubMode>('sync');
+  const [serverOpen, setServerOpen] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [tokenDraft, setTokenDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scanProgress, setScanProgress] = useState<{ checked: number; total: number } | null>(null);
   const [message, setMessage] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
+
   const scanCtrlRef = useRef<AbortController | null>(null);
+  const serverOpenRef = useRef(serverOpen);
+  const stepsOpenRef = useRef(stepsOpen);
+
+  useEffect(() => {
+    serverOpenRef.current = serverOpen;
+    stepsOpenRef.current = stepsOpen;
+  }, [serverOpen, stepsOpen]);
+
+  const pending = useLiveQuery(() => db.todos.where('_dirty').equals(1).count(), [], 0);
+  const activeCount = useLiveQuery(() => db.todos.filter((t) => t.is_deleted === 0).count(), [], 0);
+  const totalCount = useLiveQuery(() => db.todos.count(), [], 0);
+  const savedUrl = useLiveQuery(async () => (await db.meta.get(SYNC_URL_KEY))?.value ?? '', [], '');
+  const savedToken = useLiveQuery(async () => (await db.meta.get(SYNC_TOKEN_KEY))?.value ?? '', [], '');
+  const lastSync = useLiveQuery(async () => (await db.meta.get(LAST_SYNC_KEY))?.value ?? '', [], '');
 
   const urlValue = draft ?? savedUrl;
   const tokenValue = tokenDraft ?? savedToken;
@@ -44,10 +67,22 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
 
   useEffect(() => {
     const onBack = (e: Event) => {
-      if (e.defaultPrevented || !scanCtrlRef.current) return;
-      scanCtrlRef.current.abort();
-      scanCtrlRef.current = null;
-      e.preventDefault();
+      if (e.defaultPrevented) return;
+      if (scanCtrlRef.current) {
+        scanCtrlRef.current.abort();
+        scanCtrlRef.current = null;
+        e.preventDefault();
+        return;
+      }
+      if (serverOpenRef.current) {
+        setServerOpen(false);
+        e.preventDefault();
+        return;
+      }
+      if (stepsOpenRef.current) {
+        setStepsOpen(false);
+        e.preventDefault();
+      }
     };
     window.addEventListener('zento:android-back', onBack);
     return () => {
@@ -68,7 +103,7 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
   }
 
   const save = () =>
-    run(async () => {
+    void run(async () => {
       const saved = await saveServerUrl(urlValue);
       await saveSyncToken(tokenValue);
       setDraft(null);
@@ -77,7 +112,7 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
     });
 
   const test = () =>
-    run(async () =>
+    void run(async () =>
       normalized && (await checkHealth(normalized))
         ? `Reachable: ${normalized}`
         : 'Cannot reach server. Check the IP and that the sync server is running.',
@@ -115,171 +150,119 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
   };
 
   const sync = () =>
-    run(async () => {
+    void run(async () => {
       if (draft !== null) await saveServerUrl(draft);
       if (tokenDraft !== null) await saveSyncToken(tokenDraft);
       setDraft(null);
       setTokenDraft(null);
+      if (!normalized && !savedUrl) {
+        setServerOpen(true);
+        return 'Enter your host server address below or tap Scan Wi-Fi Server.';
+      }
       const r = await syncNow();
       return r.ok
         ? `Synced: pushed ${r.pushed}, pulled ${r.pulled}, server total ${r.stats.total}`
         : r.error;
     });
 
-  const doImport = (file: File | undefined) =>
-    file &&
-    run(async () => {
+  const doExport = () => void run(async () => `Exported ${await exportBackup()} items`);
+
+  const doImport = (file: File | undefined) => {
+    if (!file) return;
+    void run(async () => {
       const r = await importBackup(file);
       return `Imported ${r.imported}, skipped ${r.skipped} (marked pending for sync)`;
     });
+  };
 
   return (
-    <section className="zento-card space-y-4 p-4">
-      <div className="space-y-1">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Wifi className="h-4 w-4" /> LAN Sync
-        </h2>
-        <p className="text-xs leading-relaxed opacity-75">
-          Run <code>scripts/start-sync-server.ps1</code> (Windows),{' '}
-          <code>scripts/start-sync-server.sh</code> (Mac), or Docker Compose, then enter one of the
-          printed addresses. Everything keeps working offline; sync only merges when you tap Sync
-          Now.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 text-center text-xs">
-        <div className="rounded-xl border border-current/10 py-2">
-          <div className="tabular-nums text-xl font-semibold">{pending}</div>
-          <div className="opacity-65">Pending changes</div>
-        </div>
-        <div className="rounded-xl border border-current/10 py-2">
-          <div className="tabular-nums text-sm font-semibold leading-7">
-            {lastSync ? new Date(lastSync).toLocaleString() : 'Never'}
-          </div>
-          <div className="opacity-65">Last synced</div>
-        </div>
-      </div>
-
-      <label className="block space-y-1.5 text-xs">
-        <span className="opacity-70">Host server address</span>
-        <input
-          type="text"
-          inputMode="url"
-          value={urlValue}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="192.168.1.20 or http://192.168.1.20:8765"
-          className="tabular-nums min-h-[44px] w-full rounded-xl border border-current/15 bg-transparent px-3.5 text-sm focus:outline-none"
-        />
-        {normalized && <span className="tabular-nums opacity-60">Will use {normalized}</span>}
-      </label>
-
-      <label className="block space-y-1.5 text-xs">
-        <span className="opacity-70">Sync key (optional, matches ZENTO_SYNC_TOKEN)</span>
-        <input
-          type="password"
-          value={tokenValue}
-          onChange={(e) => setTokenDraft(e.target.value)}
-          placeholder="Leave blank if server auth is off"
-          className="min-h-[44px] w-full rounded-xl border border-current/15 bg-transparent px-3.5 text-sm focus:outline-none"
-        />
-      </label>
-
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={save} disabled={busy} className={btn}>
-          Save address
-        </button>
-        <button type="button" onClick={test} disabled={busy || !normalized} className={btn}>
-          Test connection
-        </button>
-      </div>
-
-      <button
-        type="button"
-        onClick={scanLan}
-        disabled={busy && !scanning}
-        className={`${btn} w-full`}
+    <div className="space-y-3">
+      {/* 3-Mode Segmented Switcher */}
+      <div
+        role="tablist"
+        aria-label="Sync Hub sections"
+        data-no-tab-swipe="true"
+        className="zento-card flex gap-1.5 p-1.5"
       >
-        <Radar className={`h-4 w-4 ${scanning ? 'animate-pulse motion-reduce:animate-none' : ''}`} />
-        <span className="tabular-nums">
-          {scanning
-            ? `Scanning ${scanProgress.checked}/${scanProgress.total} (tap to cancel)`
-            : 'Scan Wi-Fi Server'}
-        </span>
-      </button>
+        {MODES.map(({ id, label, Icon }) => {
+          const active = mode === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                if (mode === id) return;
+                navigator.vibrate?.(6);
+                setMode(id);
+                setStepsOpen(false);
+                setMessage('');
+              }}
+              className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[11px] font-semibold leading-tight transition sm:px-3 sm:text-xs motion-reduce:transition-none ${
+                active ? 'text-white shadow-sm' : 'opacity-75 hover:opacity-100'
+              }`}
+              style={active ? { backgroundColor: accent } : undefined}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      <button
-        type="button"
-        onClick={sync}
-        disabled={busy}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white disabled:opacity-60"
-        style={{ backgroundColor: accent }}
-      >
-        <RefreshCw className={`h-4 w-4 ${busy && !scanning ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-        Sync Now
-      </button>
-
-      {message && (
-        <p role="status" className="tabular-nums text-xs opacity-80">
-          {message}
-        </p>
+      {mode === 'sync' && (
+        <SyncModeView
+          accent={accent}
+          pending={pending}
+          lastSync={lastSync}
+          savedUrl={savedUrl}
+          savedToken={savedToken}
+          urlValue={urlValue}
+          tokenValue={tokenValue}
+          normalized={normalized}
+          busy={busy}
+          scanning={scanning}
+          scanProgress={scanProgress}
+          message={message}
+          serverOpen={serverOpen}
+          stepsOpen={stepsOpen}
+          onToggleServer={() => setServerOpen((v) => !v)}
+          onToggleSteps={() => setStepsOpen((v) => !v)}
+          onUrlChange={setDraft}
+          onTokenChange={setTokenDraft}
+          onSave={save}
+          onTest={test}
+          onScan={scanLan}
+          onSync={sync}
+        />
       )}
 
-      <div className="space-y-2 border-t border-current/10 pt-3">
-        <div className="text-xs opacity-70">Backup fallback (no server needed)</div>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className={btn}
-            onClick={() => run(async () => `Exported ${await exportBackup()} items`)}
-          >
-            <Download className="h-4 w-4" /> Export JSON
-          </button>
-          <button type="button" className={btn} onClick={() => fileRef.current?.click()}>
-            <Upload className="h-4 w-4" /> Import JSON
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => {
-              void doImport(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </div>
-      </div>
+      {mode === 'device' && (
+        <DeviceWidgetsView
+          accent={accent}
+          version={APP_VERSION}
+          dynamicAppIcon={dynamicAppIcon}
+          onToggleDynamicAppIcon={onToggleDynamicAppIcon}
+          stepsOpen={stepsOpen}
+          onToggleSteps={() => setStepsOpen((v) => !v)}
+        />
+      )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-current/10 pt-3">
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--profile-accent-text)' }} />
-            <span>Dynamic Mood App Icon</span>
-          </div>
-          <p className="text-[11px] leading-relaxed opacity-70">
-            Matches the Android launcher icon to Panda&apos;s mood (opt-in; may briefly refresh your home launcher).
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={dynamicAppIcon}
-          aria-label="Dynamic Mood App Icon"
-          onClick={() => onToggleDynamicAppIcon(!dynamicAppIcon)}
-          className="flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center"
-        >
-          <span
-            className="relative inline-flex h-7 w-12 items-center rounded-full border border-current/15 p-0.5 transition-colors motion-reduce:transition-none"
-            style={dynamicAppIcon ? { backgroundColor: accent } : undefined}
-          >
-            <span
-              className={`h-5 w-5 rounded-full shadow-sm transition-transform motion-reduce:transition-none ${
-                dynamicAppIcon ? 'translate-x-5 bg-white' : 'translate-x-0 bg-current opacity-60'
-              }`}
-            />
-          </span>
-        </button>
-      </div>
-    </section>
+      {mode === 'backups' && (
+        <BackupsView
+          accent={accent}
+          activeCount={activeCount}
+          totalCount={totalCount}
+          pending={pending}
+          busy={busy}
+          message={message}
+          stepsOpen={stepsOpen}
+          onToggleSteps={() => setStepsOpen((v) => !v)}
+          onExport={doExport}
+          onImport={doImport}
+        />
+      )}
+    </div>
   );
 }

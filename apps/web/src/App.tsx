@@ -18,7 +18,6 @@ import { AppOverlays } from './components/AppOverlays';
 import { TaskList } from './components/TaskList';
 import { QuickCaptureBar } from './components/QuickCaptureBar';
 import { type ComposerDraft } from './components/TaskComposerSheet';
-import { AndroidNotesCard } from './components/AndroidNotesCard';
 import { useWidgetSync } from './native/useWidgetSync';
 import { readDynamicAppIconEnabled, setAppIconMood, writeDynamicAppIconEnabled } from './native/widgetBridge';
 import { SyncPanel } from './components/SyncPanel';
@@ -286,18 +285,15 @@ export function App() {
         )}
 
         {activeTab === 'sync' && (
-          <>
-            <SyncPanel
-              accent={accentColor}
-              dynamicAppIcon={dynamicAppIcon}
-              onToggleDynamicAppIcon={(enabled) => {
-                setDynamicAppIcon(enabled);
-                writeDynamicAppIconEnabled(enabled);
-                void setAppIconMood(enabled ? mascot.mood : 'happy');
-              }}
-            />
-            <AndroidNotesCard />
-          </>
+          <SyncPanel
+            accent={accentColor}
+            dynamicAppIcon={dynamicAppIcon}
+            onToggleDynamicAppIcon={(enabled) => {
+              setDynamicAppIcon(enabled);
+              writeDynamicAppIconEnabled(enabled);
+              void setAppIconMood(enabled ? mascot.mood : 'happy');
+            }}
+          />
         )}
       </main>
 

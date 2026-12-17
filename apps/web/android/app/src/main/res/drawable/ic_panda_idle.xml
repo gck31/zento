@@ -6,14 +6,30 @@
     <!-- Ears -->
     <path android:fillColor="#18181B" android:pathData="M13,28 A15,15 0 1,0 43,28 A15,15 0 1,0 13,28 Z" />
     <path android:fillColor="#18181B" android:pathData="M77,28 A15,15 0 1,0 107,28 A15,15 0 1,0 77,28 Z" />
-    <path android:fillColor="#94A3B8" android:fillAlpha="0.45" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
-    <path android:fillColor="#94A3B8" android:fillAlpha="0.45" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
-    <!-- Head -->
+    <path android:fillColor="#38BDF8" android:fillAlpha="0.5" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
+    <path android:fillColor="#38BDF8" android:fillAlpha="0.5" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
+    <!-- Subtle Scarf Collar -->
+    <path
+        android:fillColor="#2D6A4F"
+        android:strokeColor="#18181B"
+        android:strokeWidth="1.8"
+        android:pathData="M32,93 Q60,103 88,93 L84,106 Q60,113 36,106 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,98 L66,98 L63,109 L57,109 Z" />
+    <!-- Head & Plush Shading -->
     <path
         android:fillColor="#F8FAFC"
         android:strokeColor="#18181B"
         android:strokeWidth="3"
         android:pathData="M20,62 A40,35 0 1,0 100,62 A40,35 0 1,0 20,62 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:fillAlpha="0.32"
+        android:pathData="M24,70 Q60,94 96,70 Q88,95 60,95 Q32,95 24,70 Z" />
+    <!-- Soft Cheek Blush -->
+    <path android:fillColor="#F472B6" android:fillAlpha="0.38" android:pathData="M26.8,70 A6.2,3.6 0 1,0 39.2,70 A6.2,3.6 0 1,0 26.8,70 Z" />
+    <path android:fillColor="#F472B6" android:fillAlpha="0.38" android:pathData="M80.8,70 A6.2,3.6 0 1,0 93.2,70 A6.2,3.6 0 1,0 80.8,70 Z" />
     <!-- Eye patches -->
     <group android:pivotX="43" android:pivotY="58" android:rotation="-14">
         <path android:fillColor="#18181B" android:pathData="M32,58 A11,13 0 1,0 54,58 A11,13 0 1,0 32,58 Z" />
@@ -21,11 +37,19 @@
     <group android:pivotX="77" android:pivotY="58" android:rotation="14">
         <path android:fillColor="#18181B" android:pathData="M66,58 A11,13 0 1,0 88,58 A11,13 0 1,0 66,58 Z" />
     </group>
-    <!-- Centered calm eyes -->
-    <path android:fillColor="#FFFFFF" android:pathData="M38.8,58 A4.2,4.2 0 1,0 47.2,58 A4.2,4.2 0 1,0 38.8,58 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M72.8,58 A4.2,4.2 0 1,0 81.2,58 A4.2,4.2 0 1,0 72.8,58 Z" />
-    <!-- Nose & gentle smile -->
+    <!-- Expressive Eyes with Catchlights -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38,58 A5,5 0 1,0 48,58 A5,5 0 1,0 38,58 Z" />
+    <path android:fillColor="#0F172A" android:pathData="M40.6,58.3 A2.7,2.7 0 1,0 46,58.3 A2.7,2.7 0 1,0 40.6,58.3 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M40.4,56.2 A1.4,1.4 0 1,0 43.2,56.2 A1.4,1.4 0 1,0 40.4,56.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M44.1,59.6 A0.7,0.7 0 1,0 45.5,59.6 A0.7,0.7 0 1,0 44.1,59.6 Z" />
+
+    <path android:fillColor="#FFFFFF" android:pathData="M72,58 A5,5 0 1,0 82,58 A5,5 0 1,0 72,58 Z" />
+    <path android:fillColor="#0F172A" android:pathData="M74.6,58.3 A2.7,2.7 0 1,0 80,58.3 A2.7,2.7 0 1,0 74.6,58.3 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M74.4,56.2 A1.4,1.4 0 1,0 77.2,56.2 A1.4,1.4 0 1,0 74.4,56.2 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M78.1,59.6 A0.7,0.7 0 1,0 79.5,59.6 A0.7,0.7 0 1,0 78.1,59.6 Z" />
+    <!-- Glossy Nose & Gentle Smile -->
     <path android:fillColor="#18181B" android:pathData="M54.5,68 A5.5,3.8 0 1,0 65.5,68 A5.5,3.8 0 1,0 54.5,68 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.65" android:pathData="M56.7,66.8 A1.6,0.9 0 1,0 59.9,66.8 A1.6,0.9 0 1,0 56.7,66.8 Z" />
     <path
         android:strokeColor="#18181B"
         android:strokeWidth="2.5"

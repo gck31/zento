@@ -2,14 +2,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  LAST_WRAPUP_DATE_KEY,
+  completeEveningWrapUp,
   createTodoItem,
   db,
+  getEffectiveStreak,
+  localDateKey,
+  restoreTodoItem,
   setMeta,
   snoozeTodoItem,
+  softDeleteTodoItem,
   toggleTodoCompleted,
+  updateTodoItem,
 } from './db/zentoDb';
+import { resolveDatePresetIso, resolveSnoozePresetIso, type SnoozePreset } from './db/recurrence';
 import { evaluateMascotState } from './mascot/mascotEngine';
-import { PandaMascot } from './components/PandaMascot';
+import { useBackUnwind } from './hooks/useBackUnwind';
+import { useAutoClear } from './hooks/useAutoClear';
+import { MascotHero } from './components/MascotHero';
+import { UndoToast } from './components/UndoToast';
 import { EnvelopeSealOverlay } from './components/EnvelopeSealOverlay';
 import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
 import { AppHeader } from './components/AppHeader';
@@ -20,33 +31,43 @@ import { AndroidNotesCard } from './components/AndroidNotesCard';
 import { useWidgetSync } from './native/useWidgetSync';
 import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
-import type { ProfileId, TabId, TaskBucket } from './types/todo';
+import { TaskEditSheet } from './components/TaskEditSheet';
+import { CelebrationBurst, type BurstEvent } from './components/CelebrationBurst';
+import { VaultView, type VaultTab } from './components/VaultView';
+import { ScheduleView } from './components/ScheduleView';
+import { EveningWrapUpSheet } from './components/EveningWrapUpSheet';
+import type { ProfileId, RecurrenceRule, TabId, TaskBucket, TodoItem } from './types/todo';
 
-function readStoredProfile(): ProfileId {
+function readStored<T extends string>(key: string, fallback: T, valid: (v: string | null) => v is T): T {
   try {
-    return localStorage.getItem('zento_profile') === 'work' ? 'work' : 'personal';
+    const val = localStorage.getItem(key);
+    return valid(val) ? val : fallback;
   } catch {
-    return 'personal';
-  }
-}
-
-function readStoredDarkMode(): boolean {
-  try {
-    const saved = localStorage.getItem('zento_theme');
-    return saved ? saved === 'dark' : true;
-  } catch {
-    return true;
+    return fallback;
   }
 }
 
 export function App() {
-  const [profile, setProfile] = useState<ProfileId>(readStoredProfile);
+  const [profile, setProfile] = useState<ProfileId>(() =>
+    readStored('zento_profile', 'personal', (v): v is ProfileId => v === 'work' || v === 'personal'),
+  );
   const [activeTab, setActiveTab] = useState<TabId>('home');
-  const [darkMode, setDarkMode] = useState<boolean>(readStoredDarkMode);
-  const [quickTitle, setQuickTitle] = useState<string>('');
-  const [composerOpen, setComposerOpen] = useState<boolean>(false);
+  const [vaultSubTab, setVaultSubTab] = useState<VaultTab>('ideas');
+  const [darkMode, setDarkMode] = useState<boolean>(
+    () => readStored('zento_theme', 'dark', (v): v is 'dark' | 'light' => v === 'dark' || v === 'light') === 'dark',
+  );
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickNotes, setQuickNotes] = useState('');
+  const [quickDueAt, setQuickDueAt] = useState<string | undefined>(undefined);
+  const [quickRecurrence, setQuickRecurrence] = useState<RecurrenceRule>('none');
+  const [quickCategory, setQuickCategory] = useState('');
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [wrapUpOpen, setWrapUpOpen] = useState(false);
   const [quickBucket, setQuickBucket] = useState<TaskBucket>('today');
-  const [justCompleted, setJustCompleted] = useState<boolean>(false);
+  const [justCompleted, setJustCompleted] = useState(false);
+  const [editingTask, setEditingTask] = useState<TodoItem | null>(null);
+  const [undoItem, setUndoItem] = useState<TodoItem | null>(null);
+  const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
   const [envelopePayload, setEnvelopePayload] = useState<{
     title: string;
     profile: ProfileId;
@@ -55,143 +76,88 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
-    try {
-      localStorage.setItem('zento_theme', darkMode ? 'dark' : 'light');
-    } catch {
-      // Ignore storage quota / private mode failures.
-    }
+    try { localStorage.setItem('zento_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-profile', profile);
-    try {
-      localStorage.setItem('zento_profile', profile);
-    } catch {
-      // Ignore storage quota / private mode failures.
-    }
+    try { localStorage.setItem('zento_profile', profile); } catch {}
   }, [profile]);
 
-  useEffect(() => {
-    if (!envelopePayload) return;
-    const timer = window.setTimeout(() => setEnvelopePayload(null), 1200);
-    return () => window.clearTimeout(timer);
-  }, [envelopePayload]);
+  const clearEnvelope = useCallback(() => setEnvelopePayload(null), []);
+  const clearUndo = useCallback(() => setUndoItem(null), []);
+  const clearBurst = useCallback(() => setBurstEvent(null), []);
+  useAutoClear(envelopePayload, 1200, clearEnvelope);
+  useAutoClear(undoItem, 5000, clearUndo);
+  useAutoClear(burstEvent, 900, clearBurst);
 
-  // Android hardware back + Escape unwinding: close overlays/sheets/tabs before exit.
-  useEffect(() => {
-    const handleBack = (e: Event) => {
-      if (e.defaultPrevented) return;
-      if (envelopePayload) {
-        setEnvelopePayload(null);
-        e.preventDefault();
-        return;
-      }
-      if (activeTab === 'home' && composerOpen) {
-        setComposerOpen(false);
-        e.preventDefault();
-        return;
-      }
-      if (activeTab !== 'home') {
-        setActiveTab('home');
-        e.preventDefault();
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      const backEvent = new CustomEvent('zento:android-back', { cancelable: true });
-      window.dispatchEvent(backEvent);
-    };
-
-    window.addEventListener('zento:android-back', handleBack);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('zento:android-back', handleBack);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [envelopePayload, activeTab, composerOpen]);
-
-  const rawTodos = useLiveQuery(
-    () => db.todos.filter((item) => item.is_deleted === 0).toArray(),
-    [],
+  const backHandlers = useMemo(
+    () => [
+      () => (envelopePayload ? (setEnvelopePayload(null), true) : false),
+      () => (undoItem ? (setUndoItem(null), true) : false),
+      () => (activeTab === 'home' && composerOpen ? (setComposerOpen(false), true) : false),
+      () => (activeTab !== 'home' ? (setActiveTab('home'), true) : false),
+    ],
+    [envelopePayload, undoItem, activeTab, composerOpen],
   );
-  const rawMeta = useLiveQuery(() => db.meta.toArray(), []);
+  useBackUnwind(backHandlers);
 
+  const rawTodos = useLiveQuery(() => db.todos.filter((item) => item.is_deleted === 0).toArray(), []);
+  const rawMeta = useLiveQuery(() => db.meta.toArray(), []);
   const loaded = rawTodos !== undefined && rawMeta !== undefined;
   const todos = useMemo(() => rawTodos ?? [], [rawTodos]);
   const metaRows = useMemo(() => rawMeta ?? [], [rawMeta]);
 
-  const lastInteractionAt = useMemo(
-    () => metaRows.find((m) => m.key === 'last_interaction_at')?.value,
+  const lastInteractionAt = useMemo(() => metaRows.find((m) => m.key === 'last_interaction_at')?.value, [metaRows]);
+  const wrappedToday = useMemo(
+    () => metaRows.find((m) => m.key === LAST_WRAPUP_DATE_KEY)?.value === localDateKey(),
     [metaRows],
   );
-
-  const dirtyCount = useMemo(
-    () => todos.filter((t) => t._dirty === 1).length,
-    [todos],
-  );
+  const streakCount = useMemo(() => getEffectiveStreak(metaRows), [metaRows]);
+  const dirtyCount = useMemo(() => todos.filter((t) => t._dirty === 1).length, [todos]);
 
   const adoptWidgetProfile = useCallback((next: ProfileId) => {
     setProfile(next);
     void setMeta('active_profile', next);
   }, []);
-
-  useWidgetSync(todos, loaded, lastInteractionAt, profile, adoptWidgetProfile);
+  useWidgetSync(todos, loaded, lastInteractionAt, streakCount, profile, adoptWidgetProfile);
 
   const mascot = useMemo(
-    () =>
-      evaluateMascotState({
-        profile,
-        items: todos,
-        lastInteractionAt,
-        justCompleted,
-      }),
+    () => evaluateMascotState({ profile, items: todos, lastInteractionAt, justCompleted }),
     [profile, todos, lastInteractionAt, justCompleted],
   );
 
-  const visibleTodos = useMemo(() => {
-    const byProfile = todos.filter((t) => t.profile === profile);
-    if (activeTab === 'home') return byProfile;
-    if (activeTab === 'inbox') return byProfile.filter((t) => t.bucket === 'inbox');
-    if (activeTab === 'horizons') return byProfile.filter((t) => t.bucket === 'goal');
-    return byProfile.filter((t) => t.bucket === 'today');
-  }, [todos, profile, activeTab]);
+  const profileTodos = useMemo(() => todos.filter((t) => t.profile === profile), [todos, profile]);
+  const todayTodos = useMemo(() => profileTodos.filter((t) => t.bucket === 'today'), [profileTodos]);
 
-  function handleProfileSwitch(next: ProfileId) {
-    if (next === profile) return;
-    navigator.vibrate?.(10);
-    setProfile(next);
-    void setMeta('active_profile', next);
-  }
-
-  function handleToggleTheme() {
-    setDarkMode((prev) => {
-      const next = !prev;
-      void setMeta('theme_mode', next ? 'dark' : 'light');
-      return next;
-    });
-  }
+  const accentColor = profile === 'work' ? '#7C3AED' : '#2D6A4F';
+  const showComposer = activeTab === 'today' || activeTab === 'vault' || (activeTab === 'home' && composerOpen);
 
   async function handleAddTask(e: React.FormEvent) {
     e.preventDefault();
     const clean = quickTitle.trim();
     if (!clean) return;
-
     const bucket: TaskBucket =
-      activeTab === 'inbox'
-        ? 'inbox'
-        : activeTab === 'horizons'
-          ? 'goal'
-          : activeTab === 'today'
-            ? 'today'
-            : quickBucket;
+      activeTab === 'today'
+        ? 'today'
+        : activeTab === 'vault'
+          ? (vaultSubTab === 'goals' ? 'goal' : 'inbox')
+          : quickBucket;
+    const defaultDue = bucket === 'today' ? resolveDatePresetIso('today') : undefined;
     await createTodoItem({
       profile,
       bucket,
       title: clean,
-      dueAt: bucket === 'today' ? new Date(Date.now() + 3 * 3600 * 1000).toISOString() : undefined,
+      notes: quickNotes || undefined,
+      category: quickCategory || undefined,
+      dueAt: quickDueAt ?? defaultDue,
+      recurrence: quickRecurrence,
     });
     setQuickTitle('');
+    setQuickNotes('');
+    setQuickDueAt(undefined);
+    setQuickRecurrence('none');
+    setQuickCategory('');
     setComposerOpen(false);
     setJustCompleted(false);
     setEnvelopePayload({ title: clean, profile, bucket });
@@ -199,66 +165,58 @@ export function App() {
 
   async function handleToggle(id: string) {
     navigator.vibrate?.(10);
-    await toggleTodoCompleted(id);
-    setJustCompleted(true);
+    const res = await toggleTodoCompleted(id);
+    setJustCompleted(res.completed);
+    if (res.completed) {
+      setBurstEvent({ id: Date.now(), intensity: res.clearedAll || res.streakUpdated ? 'milestone' : 'task', accent: accentColor });
+    }
   }
 
-  async function handleSnoozeTomorrow(id: string) {
+  async function handleSnooze(id: string, preset: SnoozePreset) {
     navigator.vibrate?.(10);
-    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-    await snoozeTodoItem(id, tomorrow);
+    await snoozeTodoItem(id, resolveSnoozePresetIso(preset));
   }
-
-  const accentColor = profile === 'work' ? '#7C3AED' : '#2D6A4F';
-  const isList = activeTab === 'today' || activeTab === 'inbox' || activeTab === 'horizons';
-  const showComposer = isList || (activeTab === 'home' && composerOpen);
-  const activeCount = visibleTodos.filter((t) => !t.completed).length;
 
   return (
     <div className="min-h-screen pb-28">
       <AtmosphericBackdrop darkMode={darkMode} profile={profile} />
       <AppHeader
         profile={profile}
-        onProfile={handleProfileSwitch}
+        onProfile={(next) => {
+          if (next === profile) return;
+          navigator.vibrate?.(10);
+          setProfile(next);
+          void setMeta('active_profile', next);
+        }}
         darkMode={darkMode}
-        onToggleTheme={handleToggleTheme}
+        onToggleTheme={() => setDarkMode((p) => { void setMeta('theme_mode', !p ? 'dark' : 'light'); return !p; })}
         dirtyCount={dirtyCount}
+        streakCount={streakCount}
         accent={accentColor}
       />
 
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-2">
         {activeTab === 'home' && (
-          <section className="zento-glass flex items-center gap-4 p-4">
-            <PandaMascot state={mascot} profile={profile} onPoke={() => setJustCompleted((v) => !v)} />
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  {mascot.mood.toUpperCase()}
-                </span>
-                <span className="text-xs opacity-75">{mascot.outfitLabel}</span>
-              </div>
-              <h1 className="tabular-nums text-base font-semibold leading-snug">{mascot.headline}</h1>
-              <p className="tabular-nums text-xs leading-relaxed opacity-80">{mascot.subline}</p>
-            </div>
-          </section>
+          <>
+            <MascotHero
+              mascot={mascot}
+              profile={profile}
+              accent={accentColor}
+              onPoke={() => setJustCompleted((v) => !v)}
+            />
+            <HomeSummary
+              items={profileTodos}
+              accent={accentColor}
+              wrappedToday={wrappedToday}
+              onNavigate={setActiveTab}
+              onNewTask={() => setComposerOpen((v) => !v)}
+              onOpenWrapUp={() => setWrapUpOpen(true)}
+            />
+          </>
         )}
 
-        {isList && (
-          <h2 className="px-1 text-lg font-semibold capitalize">
-            {activeTab === 'horizons' ? 'Horizons' : activeTab}
-          </h2>
-        )}
-
-        {activeTab === 'home' && (
-          <HomeSummary
-            items={visibleTodos}
-            accent={accentColor}
-            onNavigate={setActiveTab}
-            onNewTask={() => setComposerOpen((v) => !v)}
-          />
+        {(activeTab === 'today' || activeTab === 'vault' || activeTab === 'schedule') && (
+          <h2 className="px-1 text-lg font-semibold capitalize">{activeTab}</h2>
         )}
 
         {showComposer && (
@@ -267,12 +225,70 @@ export function App() {
             accent={accentColor}
             title={quickTitle}
             onTitle={setQuickTitle}
+            notes={quickNotes}
+            onNotes={setQuickNotes}
             bucket={quickBucket}
             onBucket={setQuickBucket}
-            lockBucket={isList}
-            activeCount={activeCount}
+            dueAt={quickDueAt}
+            onDueAt={setQuickDueAt}
+            recurrence={quickRecurrence}
+            onRecurrence={setQuickRecurrence}
+            category={quickCategory}
+            onCategory={setQuickCategory}
+            lockBucket={activeTab !== 'home'}
+            placeholder={
+              activeTab === 'vault'
+                ? vaultSubTab === 'goals'
+                  ? `Add a ${profile} goal milestone...`
+                  : `Capture a ${profile} idea or scratchpad note...`
+                : undefined
+            }
+            activeCount={(activeTab === 'today' ? todayTodos : profileTodos).filter((t) => !t.completed).length}
             onSubmit={handleAddTask}
             autoFocus={activeTab === 'home'}
+          />
+        )}
+
+        {activeTab === 'today' && (
+          <TaskList
+            items={todayTodos}
+            emptyLabel={`No ${profile} items for today yet. Seal one above or promote from Vault.`}
+            onToggle={handleToggle}
+            onSnooze={handleSnooze}
+            onEdit={setEditingTask}
+          />
+        )}
+
+        {activeTab === 'vault' && (
+          <VaultView
+            profile={profile}
+            items={profileTodos}
+            subTab={vaultSubTab}
+            onSubTab={setVaultSubTab}
+            accent={accentColor}
+            onPromoteToToday={async (item) => {
+              navigator.vibrate?.(10);
+              await updateTodoItem(item.id, { bucket: 'today', dueAt: item.dueAt ?? resolveDatePresetIso('today') });
+              setEnvelopePayload({ title: item.title, profile, bucket: 'today' });
+            }}
+            onStepProgress={async (goal, delta) => {
+              navigator.vibrate?.(10);
+              const next = Math.max(0, Math.min(100, Math.round((goal.progress ?? 0) + delta)));
+              await updateTodoItem(goal.id, { progress: next, completed: next >= 100 });
+              if (next >= 100) setBurstEvent({ id: Date.now(), intensity: 'milestone', accent: accentColor });
+            }}
+            onEdit={setEditingTask}
+          />
+        )}
+
+        {activeTab === 'schedule' && (
+          <ScheduleView
+            profile={profile}
+            items={profileTodos}
+            accent={accentColor}
+            onToggle={handleToggle}
+            onSnooze={handleSnooze}
+            onEdit={setEditingTask}
           />
         )}
 
@@ -282,17 +298,44 @@ export function App() {
             <AndroidNotesCard />
           </>
         )}
-
-        {isList && (
-          <TaskList
-            items={visibleTodos}
-            emptyLabel={`No ${profile} items here yet. Seal one above to see the panda react.`}
-            onToggle={handleToggle}
-            onSnooze={handleSnoozeTomorrow}
-          />
-        )}
       </main>
 
+      <UndoToast
+        item={undoItem}
+        accent={accentColor}
+        onUndo={(t) => {
+          navigator.vibrate?.(10);
+          setUndoItem(null);
+          void restoreTodoItem(t.id);
+        }}
+      />
+
+      <EveningWrapUpSheet
+        open={wrapUpOpen}
+        profile={profile}
+        accent={accentColor}
+        items={profileTodos}
+        streakCount={streakCount}
+        wrappedToday={wrappedToday}
+        onClose={() => setWrapUpOpen(false)}
+        onCompleteTask={handleToggle}
+        onMoveTomorrow={(id) => void handleSnooze(id, 'tomorrow')}
+        onMoveToIdeas={async (id) => { navigator.vibrate?.(10); await updateTodoItem(id, { bucket: 'inbox', dueAt: undefined }); }}
+        onFinishWrapUp={async () => {
+          navigator.vibrate?.(10);
+          await completeEveningWrapUp();
+          setWrapUpOpen(false);
+          setBurstEvent({ id: Date.now(), intensity: 'milestone', accent: accentColor });
+        }}
+      />
+      <TaskEditSheet
+        task={editingTask}
+        accent={accentColor}
+        onClose={() => setEditingTask(null)}
+        onSave={async (id, patch) => { await updateTodoItem(id, patch); }}
+        onDelete={async (id) => { navigator.vibrate?.(10); const d = await softDeleteTodoItem(id); if (d) setUndoItem(d); }}
+      />
+      <CelebrationBurst event={burstEvent} />
       <EnvelopeSealOverlay payload={envelopePayload} onDismiss={() => setEnvelopePayload(null)} />
       <TabBar active={activeTab} onChange={setActiveTab} accent={accentColor} />
     </div>

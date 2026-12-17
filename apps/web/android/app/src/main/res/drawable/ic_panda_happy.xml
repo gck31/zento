@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Ears -->
+    <path android:fillColor="#18181B" android:pathData="M13,28 A15,15 0 1,0 43,28 A15,15 0 1,0 13,28 Z" />
+    <path android:fillColor="#18181B" android:pathData="M77,28 A15,15 0 1,0 107,28 A15,15 0 1,0 77,28 Z" />
+    <path android:fillColor="#38BDF8" android:fillAlpha="0.55" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
+    <path android:fillColor="#38BDF8" android:fillAlpha="0.55" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
+    <!-- Head -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:strokeColor="#18181B"
+        android:strokeWidth="3"
+        android:pathData="M20,62 A40,35 0 1,0 100,62 A40,35 0 1,0 20,62 Z" />
+    <!-- Eye patches -->
+    <group android:pivotX="43" android:pivotY="58" android:rotation="-14">
+        <path android:fillColor="#18181B" android:pathData="M32,58 A11,13 0 1,0 54,58 A11,13 0 1,0 32,58 Z" />
+    </group>
+    <group android:pivotX="77" android:pivotY="58" android:rotation="14">
+        <path android:fillColor="#18181B" android:pathData="M66,58 A11,13 0 1,0 88,58 A11,13 0 1,0 66,58 Z" />
+    </group>
+    <!-- Bright eyes -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38.5,58 A4.5,4.5 0 1,0 47.5,58 A4.5,4.5 0 1,0 38.5,58 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M72.5,58 A4.5,4.5 0 1,0 81.5,58 A4.5,4.5 0 1,0 72.5,58 Z" />
+    <!-- Nose & warm smile -->
+    <path android:fillColor="#18181B" android:pathData="M54.5,68 A5.5,3.8 0 1,0 65.5,68 A5.5,3.8 0 1,0 54.5,68 Z" />
+    <path
+        android:strokeColor="#18181B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M51,74 Q60,82 69,74" />
+    <!-- Sparkle -->
+    <path android:fillColor="#38BDF8" android:pathData="M101,18 L102.5,13 L104,18 L109,19.5 L104,21 L102.5,26 L101,21 L96,19.5 Z" />
+</vector>

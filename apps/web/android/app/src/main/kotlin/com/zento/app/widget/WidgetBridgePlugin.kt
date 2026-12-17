@@ -9,6 +9,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 
 @CapacitorPlugin(name = "WidgetBridge")
 class WidgetBridgePlugin : Plugin() {
@@ -31,6 +32,18 @@ class WidgetBridgePlugin : Plugin() {
     @PluginMethod
     fun getProfile(call: PluginCall) {
         call.resolve(JSObject().put("profile", WidgetStore.activeProfile(context)))
+    }
+
+    /** Returns and atomically clears widget-queued complete/snooze actions for Dexie replay. */
+    @PluginMethod
+    fun drainPendingActions(call: PluginCall) {
+        val raw = WidgetStore.drainPendingActions(context)
+        val arr = try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        call.resolve(JSObject().put("actions", arr))
     }
 
     @PluginMethod

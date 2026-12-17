@@ -1,7 +1,8 @@
 // apps/web/src/types/todo.ts
 export type ProfileId = 'personal' | 'work';
-export type TabId = 'today' | 'inbox' | 'home' | 'horizons' | 'sync';
+export type TabId = 'today' | 'vault' | 'home' | 'schedule' | 'sync';
 export type TaskBucket = 'today' | 'inbox' | 'goal';
+export type RecurrenceRule = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
 export type MascotMood =
   | 'celebratory'
   | 'happy'
@@ -15,9 +16,11 @@ export interface TodoItem {
   profile: ProfileId;
   bucket: TaskBucket;
   title: string;
+  notes?: string;
+  progress?: number;
   category: string;
   dueAt?: string;
-  recurrence?: 'none' | 'daily' | 'weekly' | 'monthly';
+  recurrence?: RecurrenceRule;
   completed: boolean;
   snoozeCount: number;
   createdAt: string;

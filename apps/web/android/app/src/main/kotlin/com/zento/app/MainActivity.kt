@@ -4,12 +4,14 @@ import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import com.getcapacitor.BridgeActivity
 import com.zento.app.widget.WidgetBridgePlugin
+import com.zento.app.widget.ZentoWidgetRefreshWorker
 
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Local (non-npm) plugins must be registered before super.onCreate.
         registerPlugin(WidgetBridgePlugin::class.java)
         super.onCreate(savedInstanceState)
+        ZentoWidgetRefreshWorker.schedule(this)
 
         lateinit var backCallback: OnBackPressedCallback
         backCallback = object : OnBackPressedCallback(true) {

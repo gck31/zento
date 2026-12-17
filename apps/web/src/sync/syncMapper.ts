@@ -6,6 +6,8 @@ export interface ServerTodo {
   profile: string;
   bucket: string;
   title: string;
+  notes: string;
+  progress: number;
   category: string;
   due_at: string | null;
   recurrence: string;
@@ -30,6 +32,8 @@ export function toServer(t: TodoItem): ServerTodo {
     profile: t.profile,
     bucket: t.bucket,
     title: t.title,
+    notes: t.notes ?? '',
+    progress: Math.max(0, Math.min(100, Math.round(t.progress ?? 0))),
     category: t.category,
     due_at: t.dueAt ?? null,
     recurrence: t.recurrence ?? 'none',
@@ -42,14 +46,26 @@ export function toServer(t: TodoItem): ServerTodo {
 }
 
 export function fromServer(s: ServerTodo): TodoItem {
+  const bucket = s.bucket === 'inbox' || s.bucket === 'goal' ? s.bucket : 'today';
+  const notes = typeof s.notes === 'string' && s.notes.trim() ? s.notes : undefined;
+  const progress =
+    typeof s.progress === 'number' && Number.isFinite(s.progress)
+      ? Math.max(0, Math.min(100, Math.round(s.progress)))
+      : bucket === 'goal'
+        ? 0
+        : undefined;
+
   return {
     id: s.id,
     profile: s.profile === 'work' ? 'work' : 'personal',
-    bucket: s.bucket === 'inbox' || s.bucket === 'goal' ? s.bucket : 'today',
+    bucket,
     title: s.title,
+    notes,
+    progress,
     category: s.category,
     dueAt: s.due_at ?? undefined,
-    recurrence: (['daily', 'weekly', 'monthly'] as const).find((r) => r === s.recurrence) ?? 'none',
+    recurrence:
+      (['daily', 'weekdays', 'weekly', 'monthly'] as const).find((r) => r === s.recurrence) ?? 'none',
     completed: s.completed === 1,
     snoozeCount: s.snooze_count,
     createdAt: s.created_at,

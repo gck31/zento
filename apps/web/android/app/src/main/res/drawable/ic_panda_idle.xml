@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Ears -->
+    <path android:fillColor="#18181B" android:pathData="M13,28 A15,15 0 1,0 43,28 A15,15 0 1,0 13,28 Z" />
+    <path android:fillColor="#18181B" android:pathData="M77,28 A15,15 0 1,0 107,28 A15,15 0 1,0 77,28 Z" />
+    <path android:fillColor="#94A3B8" android:fillAlpha="0.45" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
+    <path android:fillColor="#94A3B8" android:fillAlpha="0.45" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
+    <!-- Head -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:strokeColor="#18181B"
+        android:strokeWidth="3"
+        android:pathData="M20,62 A40,35 0 1,0 100,62 A40,35 0 1,0 20,62 Z" />
+    <!-- Eye patches -->
+    <group android:pivotX="43" android:pivotY="58" android:rotation="-14">
+        <path android:fillColor="#18181B" android:pathData="M32,58 A11,13 0 1,0 54,58 A11,13 0 1,0 32,58 Z" />
+    </group>
+    <group android:pivotX="77" android:pivotY="58" android:rotation="14">
+        <path android:fillColor="#18181B" android:pathData="M66,58 A11,13 0 1,0 88,58 A11,13 0 1,0 66,58 Z" />
+    </group>
+    <!-- Centered calm eyes -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38.8,58 A4.2,4.2 0 1,0 47.2,58 A4.2,4.2 0 1,0 38.8,58 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M72.8,58 A4.2,4.2 0 1,0 81.2,58 A4.2,4.2 0 1,0 72.8,58 Z" />
+    <!-- Nose & gentle smile -->
+    <path android:fillColor="#18181B" android:pathData="M54.5,68 A5.5,3.8 0 1,0 65.5,68 A5.5,3.8 0 1,0 54.5,68 Z" />
+    <path
+        android:strokeColor="#18181B"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M52,74 Q60,80 68,74" />
+</vector>

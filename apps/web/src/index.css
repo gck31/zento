@@ -84,16 +84,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.zento-card {
-  background: var(--surface-card);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-hairline);
-  border-radius: 1rem;
-}
+@layer components {
+  .zento-card {
+    background: var(--surface-card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-hairline);
+    border-radius: 1rem;
+  }
 
-.zento-glass {
-  background: var(--surface-glass);
-  backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid var(--border-hairline);
-  border-radius: 1.25rem;
+  .zento-glass {
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--border-hairline);
+    border-radius: 1.25rem;
+  }
 }

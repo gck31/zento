@@ -1,26 +1,45 @@
 package com.zento.app.widget
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
-/** SharedPreferences-backed snapshot shared by the Capacitor plugin and the Glance widget. */
+/** SharedPreferences-backed snapshot and offline action queue shared by Capacitor and Glance. */
 object WidgetStore {
     private const val PREFS = "zento_widget"
     private const val KEY_SNAPSHOT = "snapshot_json"
     private const val KEY_PROFILE = "active_profile"
+    private const val KEY_PENDING_ACTIONS = "pending_actions_json"
+    private const val SNOOZE_DAY_MS = 24L * 3600L * 1000L
+    private const val IDLE_SAD_MS = 6L * 3600L * 1000L
 
     const val PERSONAL = "personal"
     const val WORK = "work"
+    const val ACTION_COMPLETE = "complete"
+    const val ACTION_SNOOZE = "snooze"
+
+    data class TaskEntry(
+        val id: String,
+        val title: String,
+        val dueAt: String? = null,
+        val snoozeCount: Int = 0,
+    )
 
     data class ProfileView(
         val active: Int,
         val snoozed: Int,
         val overdue: Int,
-        val tasks: List<String>,
+        val streak: Int,
+        val tasks: List<TaskEntry>,
         val mood: String,
         val headline: String,
     )
 
+    @Synchronized
     fun saveSnapshot(context: Context, json: String, profile: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_SNAPSHOT, json)
@@ -34,11 +53,13 @@ object WidgetStore {
     fun activeProfile(context: Context): String =
         normalize(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PROFILE, PERSONAL))
 
+    @Synchronized
     fun setProfile(context: Context, profile: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_PROFILE, normalize(profile)).apply()
     }
 
+    @Synchronized
     fun toggleProfile(context: Context): String {
         val next = if (activeProfile(context) == WORK) PERSONAL else WORK
         setProfile(context, next)
@@ -46,23 +67,238 @@ object WidgetStore {
     }
 
     fun viewFor(context: Context, profile: String): ProfileView {
-        val empty = ProfileView(0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
+        val empty = ProfileView(0, 0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
         val raw = snapshotJson(context) ?: return empty
         return try {
             val p = JSONObject(raw).getJSONObject("profiles").getJSONObject(profile)
             val arr = p.optJSONArray("tasks")
-            val tasks = (0 until (arr?.length() ?: 0)).map { arr!!.getString(it) }
+            val tasks = parseTasks(arr)
             ProfileView(
                 active = p.optInt("active"),
                 snoozed = p.optInt("snoozed"),
                 overdue = p.optInt("overdue"),
+                streak = p.optInt("streak", 0),
                 tasks = tasks,
                 mood = normalizeMood(p.optString("mood", "idle")),
                 headline = p.optString("headline", ""),
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             empty
         }
+    }
+
+    @Synchronized
+    fun enqueueAndApplyAction(context: Context, actionType: String, taskId: String) {
+        if (taskId.isBlank()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val nowMs = System.currentTimeMillis()
+        val nowIso = formatIsoUtc(nowMs)
+        val nextDueIso = formatIsoUtc(nowMs + SNOOZE_DAY_MS)
+
+        val queue = try {
+            JSONArray(prefs.getString(KEY_PENDING_ACTIONS, "[]"))
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        queue.put(
+            JSONObject()
+                .put("type", actionType)
+                .put("taskId", taskId)
+                .put("timestamp", nowIso)
+                .apply {
+                    if (actionType == ACTION_SNOOZE) put("nextDueAt", nextDueIso)
+                },
+        )
+
+        val editor = prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString())
+
+        val rawSnapshot = prefs.getString(KEY_SNAPSHOT, null)
+        if (!rawSnapshot.isNullOrBlank()) {
+            try {
+                val root = JSONObject(rawSnapshot)
+                val profiles = root.optJSONObject("profiles")
+                if (profiles != null) {
+                    applyOptimisticToProfiles(profiles, actionType, taskId, nextDueIso, nowMs)
+                    root.put("updatedAt", nowIso)
+                    root.put("lastInteractionAt", nowIso)
+                    editor.putString(KEY_SNAPSHOT, root.toString())
+                }
+            } catch (_: Exception) {
+                // Keep queued action even if snapshot parsing fails.
+            }
+        }
+        editor.apply()
+    }
+
+    @Synchronized
+    fun drainPendingActions(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_PENDING_ACTIONS, "[]") ?: "[]"
+        prefs.edit().remove(KEY_PENDING_ACTIONS).commit()
+        return raw
+    }
+
+    @Synchronized
+    fun recalculateTimeMoods(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_SNAPSHOT, null) ?: return false
+        return try {
+            val root = JSONObject(raw)
+            val profiles = root.optJSONObject("profiles") ?: return false
+            val lastIso = root.optString("lastInteractionAt", root.optString("updatedAt", ""))
+            val lastMs = parseIsoMillis(lastIso) ?: nowMs
+            val idleHours = ((nowMs - lastMs) / 3600_000L).toInt()
+            var changed = false
+
+            for (key in listOf(PERSONAL, WORK)) {
+                val p = profiles.optJSONObject(key) ?: continue
+                val tasks = parseTasks(p.optJSONArray("tasks"))
+                val active = p.optInt("active", tasks.size)
+                val overdueFromTasks = tasks.count { t ->
+                    val due = parseIsoMillis(t.dueAt)
+                    due != null && due < nowMs
+                }
+                val overdue = maxOf(p.optInt("overdue", 0), overdueFromTasks)
+                val maxSnooze = tasks.maxOfOrNull { it.snoozeCount } ?: 0
+                val currentMood = normalizeMood(p.optString("mood", "idle"))
+
+                val nextMood = when {
+                    active > 0 && overdue > 0 -> "angry"
+                    active > 0 && maxSnooze >= 3 -> "scolding"
+                    active > 0 && (nowMs - lastMs) >= IDLE_SAD_MS -> "sad"
+                    else -> currentMood
+                }
+                val nextHeadline = when (nextMood) {
+                    "angry" -> "A deadline slipped past us."
+                    "sad" -> if (idleHours >= 6) "${idleHours}h of radio silence..." else p.optString("headline")
+                    else -> p.optString("headline")
+                }
+
+                if (overdue != p.optInt("overdue", 0) || nextMood != currentMood) {
+                    p.put("overdue", overdue)
+                    p.put("mood", nextMood)
+                    p.put("headline", nextHeadline)
+                    changed = true
+                }
+            }
+
+            if (changed) {
+                prefs.edit().putString(KEY_SNAPSHOT, root.toString()).apply()
+            }
+            changed
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun applyOptimisticToProfiles(
+        profiles: JSONObject,
+        actionType: String,
+        taskId: String,
+        nextDueIso: String,
+        nowMs: Long,
+    ) {
+        for (key in listOf(PERSONAL, WORK)) {
+            val p = profiles.optJSONObject(key) ?: continue
+            val arr = p.optJSONArray("tasks") ?: continue
+            var found = false
+            val updatedArr = JSONArray()
+
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i)
+                if (obj == null) {
+                    updatedArr.put(arr.get(i))
+                    continue
+                }
+                if (obj.optString("id") != taskId) {
+                    updatedArr.put(obj)
+                    continue
+                }
+                found = true
+                if (actionType == ACTION_COMPLETE) {
+                    val nextActive = maxOf(0, p.optInt("active") - 1)
+                    p.put("active", nextActive)
+                    val due = parseIsoMillis(obj.optString("dueAt"))
+                    if (due != null && due < nowMs) {
+                        p.put("overdue", maxOf(0, p.optInt("overdue") - 1))
+                    }
+                    if (obj.optInt("snoozeCount") > 0) {
+                        p.put("snoozed", maxOf(0, p.optInt("snoozed") - 1))
+                    }
+                    p.put("streak", maxOf(1, p.optInt("streak", 0)))
+                } else if (actionType == ACTION_SNOOZE) {
+                    val prevSnooze = obj.optInt("snoozeCount")
+                    val wasOverdue = parseIsoMillis(obj.optString("dueAt"))?.let { it < nowMs } ?: false
+                    obj.put("snoozeCount", prevSnooze + 1)
+                    obj.put("dueAt", nextDueIso)
+                    if (prevSnooze == 0) p.put("snoozed", p.optInt("snoozed") + 1)
+                    if (wasOverdue) p.put("overdue", maxOf(0, p.optInt("overdue") - 1))
+                    updatedArr.put(obj)
+                }
+            }
+
+            if (found) {
+                p.put("tasks", updatedArr)
+                val remaining = parseTasks(updatedArr)
+                val active = p.optInt("active")
+                val overdue = p.optInt("overdue")
+                val maxSnooze = remaining.maxOfOrNull { it.snoozeCount } ?: 0
+                val mood = when {
+                    active == 0 -> "celebratory"
+                    overdue > 0 -> "angry"
+                    maxSnooze >= 3 -> "scolding"
+                    actionType == ACTION_COMPLETE || active <= 2 -> "happy"
+                    else -> "idle"
+                }
+                p.put("mood", mood)
+                if (active == 0) p.put("headline", "Zero open items. Clean slate.")
+                break
+            }
+        }
+    }
+
+    private fun parseTasks(arr: JSONArray?): List<TaskEntry> {
+        if (arr == null) return emptyList()
+        return (0 until arr.length()).mapNotNull { idx ->
+            val obj = arr.optJSONObject(idx)
+            if (obj != null) {
+                TaskEntry(
+                    id = obj.optString("id", ""),
+                    title = obj.optString("title", ""),
+                    dueAt = obj.optString("dueAt").takeIf { it.isNotBlank() && it != "null" },
+                    snoozeCount = obj.optInt("snoozeCount", 0),
+                )
+            } else {
+                arr.optString(idx).takeIf { it.isNotBlank() }?.let { TaskEntry(id = "", title = it) }
+            }
+        }
+    }
+
+    private fun formatIsoUtc(millis: Long): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        fmt.timeZone = TimeZone.getTimeZone("UTC")
+        return fmt.format(Date(millis))
+    }
+
+    private fun parseIsoMillis(iso: String?): Long? {
+        if (iso.isNullOrBlank() || iso == "null") return null
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+        )
+        for (pattern in patterns) {
+            try {
+                val fmt = SimpleDateFormat(pattern, Locale.US)
+                fmt.timeZone = TimeZone.getTimeZone("UTC")
+                val parsed = fmt.parse(iso)
+                if (parsed != null) return parsed.time
+            } catch (_: Exception) {
+                // Try next ISO pattern.
+            }
+        }
+        return null
     }
 
     private fun normalize(p: String?): String = if (p == WORK) WORK else PERSONAL

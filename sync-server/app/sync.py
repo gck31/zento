@@ -12,6 +12,8 @@ class TodoRow(BaseModel):
     profile: str
     bucket: str
     title: str
+    notes: Optional[str] = ""
+    progress: int = 0
     category: str = ""
     due_at: Optional[str] = None
     recurrence: str = "none"
@@ -27,6 +29,14 @@ class SyncRequest(BaseModel):
     since: Optional[str] = None
 
 
+def _row_value(it: TodoRow, col: str):
+    if col == "notes":
+        return it.notes or ""
+    if col == "progress":
+        return max(0, min(100, int(it.progress or 0)))
+    return getattr(it, col)
+
+
 def merge(conn: sqlite3.Connection, items: List[TodoRow]) -> dict:
     stats = {"received": len(items), "applied": 0, "skipped": 0}
     placeholders = ",".join("?" for _ in COLUMNS)
@@ -35,7 +45,7 @@ def merge(conn: sqlite3.Connection, items: List[TodoRow]) -> dict:
         if row is not None and row["updated_at"] >= it.updated_at:
             stats["skipped"] += 1
             continue
-        values = [getattr(it, c) for c in COLUMNS]
+        values = [_row_value(it, c) for c in COLUMNS]
         conn.execute(
             f"INSERT OR REPLACE INTO todos ({','.join(COLUMNS)}) VALUES ({placeholders})",
             values,

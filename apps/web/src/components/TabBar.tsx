@@ -1,5 +1,5 @@
 // apps/web/src/components/TabBar.tsx
-import { CheckCircle2, Compass, Home, Inbox, RefreshCw } from 'lucide-react';
+import { Archive, CalendarDays, CheckCircle2, Home, RefreshCw } from 'lucide-react';
 import type { TabId } from '../types/todo';
 
 interface Props {
@@ -8,10 +8,10 @@ interface Props {
   accent: string;
 }
 
-const SIDE: { id: TabId; label: string; Icon: typeof Inbox }[] = [
+const SIDE: { id: TabId; label: string; Icon: typeof CheckCircle2 }[] = [
   { id: 'today', label: 'Today', Icon: CheckCircle2 },
-  { id: 'inbox', label: 'Inbox', Icon: Inbox },
-  { id: 'horizons', label: 'Horizons', Icon: Compass },
+  { id: 'vault', label: 'Vault', Icon: Archive },
+  { id: 'schedule', label: 'Schedule', Icon: CalendarDays },
   { id: 'sync', label: 'Sync', Icon: RefreshCw },
 ];
 

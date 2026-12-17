@@ -1,16 +1,24 @@
 // apps/web/src/native/useWidgetSync.ts
 import { useEffect, useState } from 'react';
+import { db, snoozeTodoItem, toggleTodoCompleted } from '../db/zentoDb';
 import { evaluateMascotState } from '../mascot/mascotEngine';
 import type { ProfileId, TodoItem } from '../types/todo';
 import {
+  drainPendingWidgetActions,
   isNativeAndroid,
   pushWidgetSnapshot,
   readWidgetProfile,
+  type PendingWidgetAction,
   type ProfileSnapshot,
   type WidgetSnapshot,
 } from './widgetBridge';
 
-function buildProfile(profile: ProfileId, todos: TodoItem[], lastInteractionAt?: string): ProfileSnapshot {
+function buildProfile(
+  profile: ProfileId,
+  todos: TodoItem[],
+  streakCount: number,
+  lastInteractionAt?: string,
+): ProfileSnapshot {
   const open = todos.filter((t) => t.profile === profile && !t.completed && t.is_deleted === 0);
   const now = Date.now();
   const mascot = evaluateMascotState({ profile, items: todos, lastInteractionAt });
@@ -18,17 +26,43 @@ function buildProfile(profile: ProfileId, todos: TodoItem[], lastInteractionAt?:
     active: open.length,
     snoozed: open.filter((t) => t.snoozeCount > 0).length,
     overdue: open.filter((t) => t.dueAt && new Date(t.dueAt).getTime() < now).length,
-    tasks: open.slice(0, 3).map((t) => t.title),
+    streak: streakCount,
+    tasks: open.slice(0, 3).map((t) => ({
+      id: t.id,
+      title: t.title,
+      dueAt: t.dueAt,
+      snoozeCount: t.snoozeCount,
+    })),
     mood: mascot.mood,
     headline: mascot.headline,
   };
 }
 
-/** Pushes task/mood snapshots to the Android widget and adopts a profile toggled on the widget. */
+async function applyPendingActions(actions: PendingWidgetAction[]): Promise<void> {
+  for (const action of actions) {
+    if (!action.taskId) continue;
+    const existing = await db.todos.get(action.taskId);
+    if (!existing || existing.is_deleted !== 0 || existing.completed) continue;
+
+    if (action.type === 'complete') {
+      await toggleTodoCompleted(action.taskId);
+    } else if (action.type === 'snooze') {
+      const nextDue =
+        action.nextDueAt ?? new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+      await snoozeTodoItem(action.taskId, nextDue);
+    }
+  }
+}
+
+/**
+ * Drains offline widget actions into Dexie, adopts profile toggles from the Android widget,
+ * and pushes fresh task/mood snapshots back to SharedPreferences on every Dexie write.
+ */
 export function useWidgetSync(
   todos: TodoItem[],
   loaded: boolean,
   lastInteractionAt: string | undefined,
+  streakCount: number,
   profile: ProfileId,
   onAdoptProfile: (p: ProfileId) => void,
 ): void {
@@ -37,18 +71,24 @@ export function useWidgetSync(
   useEffect(() => {
     if (!isNativeAndroid()) return;
     let cancelled = false;
-    const adopt = async () => {
+
+    const syncFromWidget = async () => {
       if (document.visibilityState !== 'visible') return;
       const fromWidget = await readWidgetProfile();
+      const pending = await drainPendingWidgetActions();
+      if (pending.length > 0) {
+        await applyPendingActions(pending);
+      }
       if (cancelled) return;
       if (fromWidget) onAdoptProfile(fromWidget);
       setWidgetAdopted(true);
     };
-    void adopt();
-    document.addEventListener('visibilitychange', adopt);
+
+    void syncFromWidget();
+    document.addEventListener('visibilitychange', syncFromWidget);
     return () => {
       cancelled = true;
-      document.removeEventListener('visibilitychange', adopt);
+      document.removeEventListener('visibilitychange', syncFromWidget);
     };
   }, [onAdoptProfile]);
 
@@ -57,11 +97,12 @@ export function useWidgetSync(
     const snapshot: WidgetSnapshot = {
       profile,
       updatedAt: new Date().toISOString(),
+      lastInteractionAt,
       profiles: {
-        personal: buildProfile('personal', todos, lastInteractionAt),
-        work: buildProfile('work', todos, lastInteractionAt),
+        personal: buildProfile('personal', todos, streakCount, lastInteractionAt),
+        work: buildProfile('work', todos, streakCount, lastInteractionAt),
       },
     };
     void pushWidgetSnapshot(snapshot);
-  }, [todos, loaded, widgetAdopted, lastInteractionAt, profile]);
+  }, [todos, loaded, widgetAdopted, lastInteractionAt, streakCount, profile]);
 }

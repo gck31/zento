@@ -1,0 +1,45 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Ears -->
+    <path android:fillColor="#18181B" android:pathData="M13,28 A15,15 0 1,0 43,28 A15,15 0 1,0 13,28 Z" />
+    <path android:fillColor="#18181B" android:pathData="M77,28 A15,15 0 1,0 107,28 A15,15 0 1,0 77,28 Z" />
+    <path android:fillColor="#34D399" android:fillAlpha="0.65" android:pathData="M21,28 A7,7 0 1,0 35,28 A7,7 0 1,0 21,28 Z" />
+    <path android:fillColor="#34D399" android:fillAlpha="0.65" android:pathData="M85,28 A7,7 0 1,0 99,28 A7,7 0 1,0 85,28 Z" />
+    <!-- Head -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:strokeColor="#18181B"
+        android:strokeWidth="3"
+        android:pathData="M20,62 A40,35 0 1,0 100,62 A40,35 0 1,0 20,62 Z" />
+    <!-- Eye patches -->
+    <group android:pivotX="43" android:pivotY="58" android:rotation="-14">
+        <path android:fillColor="#18181B" android:pathData="M32,58 A11,13 0 1,0 54,58 A11,13 0 1,0 32,58 Z" />
+    </group>
+    <group android:pivotX="77" android:pivotY="58" android:rotation="14">
+        <path android:fillColor="#18181B" android:pathData="M66,58 A11,13 0 1,0 88,58 A11,13 0 1,0 66,58 Z" />
+    </group>
+    <!-- Happy curved eyes -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M37,58 Q43,50 49,58" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M71,58 Q77,50 83,58" />
+    <!-- Nose & wide smile -->
+    <path android:fillColor="#18181B" android:pathData="M54.5,68 A5.5,3.8 0 1,0 65.5,68 A5.5,3.8 0 1,0 54.5,68 Z" />
+    <path
+        android:strokeColor="#18181B"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M50,74 Q60,83 70,74" />
+    <!-- Sparkles -->
+    <path android:fillColor="#38BDF8" android:pathData="M14,16 L16,10 L18,16 L24,18 L18,20 L16,26 L14,20 L8,18 Z" />
+    <path android:fillColor="#34D399" android:pathData="M102,16 L104,10 L106,16 L112,18 L106,20 L104,26 L102,20 L96,18 Z" />
+</vector>

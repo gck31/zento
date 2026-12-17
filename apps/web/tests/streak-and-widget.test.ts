@@ -200,3 +200,38 @@ test('Glance widgets use PreferencesGlanceStateDefinition and read state inside 
   const streakSrc = fs.readFileSync(path.join(WIDGET_DIR, 'ZentoStreakWidget.kt'), 'utf8');
   assert.match(streakSrc, /view\.completedToday/);
 });
+
+test('WidgetBridgePlugin and WidgetUpdater isolate errors and ProGuard preserves Glance/DataStore', () => {
+  const pluginSrc = fs.readFileSync(path.join(WIDGET_DIR, 'WidgetBridgePlugin.kt'), 'utf8');
+  assert.doesNotMatch(pluginSrc, /CoroutineScope\(Dispatchers\.Main\)/);
+  assert.match(pluginSrc, /SupervisorJob\(\)/);
+  assert.match(pluginSrc, /CoroutineExceptionHandler/);
+  assert.match(pluginSrc, /catch\s*\(\s*t:\s*Throwable\s*\)/);
+
+  const updaterSrc = fs.readFileSync(path.join(WIDGET_DIR, 'WidgetUpdater.kt'), 'utf8');
+  assert.match(updaterSrc, /Mutex\(\)/);
+  assert.match(updaterSrc, /updateMutex\.withLock/);
+  assert.match(updaterSrc, /catch\s*\(\s*t:\s*Throwable\s*\)/);
+
+  const proguardSrc = fs.readFileSync(
+    path.resolve(__dirname, '../android/app/proguard-rules.pro'),
+    'utf8',
+  );
+  assert.match(proguardSrc, /-keep\s+class\s+androidx\.glance\.\*\*/);
+  assert.match(proguardSrc, /-keep\s+class\s+androidx\.datastore\.\*\*/);
+  assert.match(proguardSrc, /-keep\s+class\s+\*\s+extends\s+androidx\.glance\.appwidget\.GlanceAppWidget/);
+  assert.match(proguardSrc, /-keep\s+class\s+\*\s+extends\s+androidx\.glance\.appwidget\.GlanceAppWidgetReceiver/);
+  assert.match(proguardSrc, /-keep\s+class\s+\*\s+implements\s+androidx\.glance\.appwidget\.action\.ActionCallback/);
+
+  const hookSrc = fs.readFileSync(
+    path.resolve(__dirname, '../src/native/useWidgetSync.ts'),
+    'utf8',
+  );
+  const hiddenIdx = hookSrc.indexOf("document.visibilityState === 'hidden'");
+  const iconCallIdx = hookSrc.indexOf('setAppIconMood(');
+  assert.ok(hiddenIdx !== -1, 'useWidgetSync must check document.visibilityState === hidden');
+  assert.ok(iconCallIdx > hiddenIdx, 'setAppIconMood must only run after checking hidden visibilityState');
+
+  const appSrc = fs.readFileSync(path.resolve(__dirname, '../src/App.tsx'), 'utf8');
+  assert.doesNotMatch(appSrc, /setAppIconMood/);
+});

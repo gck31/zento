@@ -67,8 +67,11 @@ object WidgetStore {
         return next
     }
 
+    fun emptyView(): ProfileView =
+        ProfileView(0, 0, 0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
+
     fun viewFor(context: Context, profile: String): ProfileView {
-        val empty = ProfileView(0, 0, 0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
+        val empty = emptyView()
         val raw = snapshotJson(context) ?: return empty
         return try {
             val p = JSONObject(raw).getJSONObject("profiles").getJSONObject(profile)

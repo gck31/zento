@@ -68,12 +68,16 @@ class ZentoGlanceWidget : GlanceAppWidget() {
             val prefs = currentState<Preferences>()
             val renderTick = prefs[WidgetUpdater.RENDER_TICK] ?: 0L
             val prefProfile = prefs[WidgetUpdater.ACTIVE_PROFILE]
-            val profile = if (renderTick > 0L && prefProfile != null) {
-                prefProfile
-            } else {
-                WidgetStore.activeProfile(context)
-            }
-            val view = WidgetStore.viewFor(context, profile)
+            val profile = runCatching {
+                if (renderTick > 0L && prefProfile != null) {
+                    prefProfile
+                } else {
+                    WidgetStore.activeProfile(context)
+                }
+            }.getOrDefault(WidgetStore.PERSONAL)
+            val view = runCatching {
+                WidgetStore.viewFor(context, profile)
+            }.getOrElse { WidgetStore.emptyView() }
             val palette = if (profile == WidgetStore.WORK) WORK_BOARD else PERSONAL_BOARD
             BoardWidgetContent(palette, profile, view)
         }

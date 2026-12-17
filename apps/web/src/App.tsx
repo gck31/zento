@@ -19,7 +19,7 @@ import { TaskList } from './components/TaskList';
 import { QuickCaptureBar } from './components/QuickCaptureBar';
 import { type ComposerDraft } from './components/TaskComposerSheet';
 import { useWidgetSync } from './native/useWidgetSync';
-import { readDynamicAppIconEnabled, setAppIconMood, writeDynamicAppIconEnabled } from './native/widgetBridge';
+import { readDynamicAppIconEnabled, writeDynamicAppIconEnabled } from './native/widgetBridge';
 import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
 import { type BurstEvent } from './components/CelebrationBurst';
@@ -291,7 +291,6 @@ export function App() {
             onToggleDynamicAppIcon={(enabled) => {
               setDynamicAppIcon(enabled);
               writeDynamicAppIconEnabled(enabled);
-              void setAppIconMood(enabled ? mascot.mood : 'happy');
             }}
           />
         )}

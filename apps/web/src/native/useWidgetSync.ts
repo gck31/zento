@@ -1,9 +1,9 @@
 // apps/web/src/native/useWidgetSync.ts
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { countCompletedToday } from '../db/streakLogic';
 import { db, snoozeTodoItem, toggleTodoCompleted } from '../db/zentoDb';
 import { evaluateMascotState } from '../mascot/mascotEngine';
-import type { ProfileId, TodoItem } from '../types/todo';
+import type { MascotMood, ProfileId, TodoItem } from '../types/todo';
 import {
   drainPendingWidgetActions,
   isNativeAndroid,
@@ -61,7 +61,8 @@ async function applyPendingActions(actions: PendingWidgetAction[]): Promise<void
 
 /**
  * Drains offline widget actions into Dexie, adopts profile toggles from the Android widget,
- * pushes fresh task/mood snapshots back to SharedPreferences, and optionally updates the launcher icon.
+ * pushes fresh task/mood snapshots back to SharedPreferences, and defers launcher icon changes
+ * until the app moves to background so OriginOS never kills the active foreground session.
  */
 export function useWidgetSync(
   todos: TodoItem[],
@@ -73,28 +74,45 @@ export function useWidgetSync(
   dynamicAppIcon: boolean,
 ): void {
   const [widgetAdopted, setWidgetAdopted] = useState<boolean>(() => !isNativeAndroid());
+  const pendingIconMoodRef = useRef<MascotMood | null>(null);
+  const lastAppliedIconMoodRef = useRef<MascotMood | null>(null);
+  const wasDynamicRef = useRef(dynamicAppIcon);
 
   useEffect(() => {
     if (!isNativeAndroid()) return;
     let cancelled = false;
 
-    const syncFromWidget = async () => {
-      if (document.visibilityState !== 'visible') return;
-      const fromWidget = await readWidgetProfile();
-      const pending = await drainPendingWidgetActions();
-      if (pending.length > 0) {
-        await applyPendingActions(pending);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        const queued = pendingIconMoodRef.current;
+        if (queued && queued !== lastAppliedIconMoodRef.current) {
+          pendingIconMoodRef.current = null;
+          lastAppliedIconMoodRef.current = queued;
+          void setAppIconMood(queued);
+        }
+        return;
       }
-      if (cancelled) return;
-      if (fromWidget) onAdoptProfile(fromWidget);
-      setWidgetAdopted(true);
+
+      const syncFromWidget = async () => {
+        if (document.visibilityState !== 'visible') return;
+        const fromWidget = await readWidgetProfile();
+        const pending = await drainPendingWidgetActions();
+        if (pending.length > 0) {
+          await applyPendingActions(pending);
+        }
+        if (cancelled) return;
+        if (fromWidget) onAdoptProfile(fromWidget);
+        setWidgetAdopted(true);
+      };
+
+      void syncFromWidget();
     };
 
-    void syncFromWidget();
-    document.addEventListener('visibilitychange', syncFromWidget);
+    handleVisibility();
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       cancelled = true;
-      document.removeEventListener('visibilitychange', syncFromWidget);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [onAdoptProfile]);
 
@@ -112,9 +130,14 @@ export function useWidgetSync(
       },
     };
     void pushWidgetSnapshot(snapshot);
+
     if (dynamicAppIcon) {
       const activeMood = profile === 'work' ? workSnap.mood : personalSnap.mood;
-      void setAppIconMood(activeMood);
+      pendingIconMoodRef.current = activeMood;
+      wasDynamicRef.current = true;
+    } else if (wasDynamicRef.current) {
+      pendingIconMoodRef.current = 'happy';
+      wasDynamicRef.current = false;
     }
   }, [todos, loaded, widgetAdopted, lastInteractionAt, streakCount, profile, dynamicAppIcon]);
 }

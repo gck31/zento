@@ -1,6 +1,7 @@
 package com.zento.app.widget
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidget
@@ -9,9 +10,14 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.zento.app.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 object WidgetUpdater {
+    private const val TAG = "ZentoWidget"
+    private val updateMutex = Mutex()
+
     val RENDER_TICK = longPreferencesKey("render_tick")
     val ACTIVE_PROFILE = stringPreferencesKey("active_profile")
 
@@ -34,13 +40,16 @@ object WidgetUpdater {
     }
 
     suspend fun updateAllWidgets(context: Context) = withContext(Dispatchers.IO) {
-        val appContext = context.applicationContext
-        val manager = GlanceAppWidgetManager(appContext)
-        val tick = System.currentTimeMillis()
-        val profile = WidgetStore.activeProfile(appContext)
+        updateMutex.withLock {
+            val appContext = context.applicationContext
+            val manager = GlanceAppWidgetManager(appContext)
+            val tick = System.currentTimeMillis()
+            val profile = runCatching { WidgetStore.activeProfile(appContext) }
+                .getOrDefault(WidgetStore.PERSONAL)
 
-        refreshWidgetClass(appContext, manager, ZentoGlanceWidget(), ZentoGlanceWidget::class.java, tick, profile)
-        refreshWidgetClass(appContext, manager, ZentoStreakWidget(), ZentoStreakWidget::class.java, tick, profile)
+            refreshWidgetClass(appContext, manager, ZentoGlanceWidget(), ZentoGlanceWidget::class.java, tick, profile)
+            refreshWidgetClass(appContext, manager, ZentoStreakWidget(), ZentoStreakWidget::class.java, tick, profile)
+        }
     }
 
     private suspend fun <T : GlanceAppWidget> refreshWidgetClass(
@@ -51,14 +60,29 @@ object WidgetUpdater {
         tick: Long,
         profile: String,
     ) {
-        for (id in manager.getGlanceIds(widgetClass)) {
-            updateAppWidgetState(appContext, PreferencesGlanceStateDefinition, id) { prefs ->
-                prefs.toMutablePreferences().apply {
-                    this[RENDER_TICK] = tick
-                    this[ACTIVE_PROFILE] = profile
+        val ids = try {
+            manager.getGlanceIds(widgetClass)
+        } catch (t: Throwable) {
+            Log.e(TAG, "getGlanceIds failed for ${widgetClass.simpleName}", t)
+            emptyList()
+        }
+
+        for (id in ids) {
+            try {
+                updateAppWidgetState(appContext, PreferencesGlanceStateDefinition, id) { prefs ->
+                    prefs.toMutablePreferences().apply {
+                        this[RENDER_TICK] = tick
+                        this[ACTIVE_PROFILE] = profile
+                    }
                 }
+            } catch (t: Throwable) {
+                Log.e(TAG, "updateAppWidgetState failed for ${widgetClass.simpleName} ($id)", t)
             }
-            widget.update(appContext, id)
+            try {
+                widget.update(appContext, id)
+            } catch (t: Throwable) {
+                Log.e(TAG, "widget.update failed for ${widgetClass.simpleName} ($id)", t)
+            }
         }
     }
 }

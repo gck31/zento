@@ -5,10 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.currentState
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -34,25 +38,35 @@ import com.zento.app.MainActivity
 import com.zento.app.R
 
 class ZentoStreakWidget : GlanceAppWidget() {
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val profile = WidgetStore.activeProfile(context)
-        val view = WidgetStore.viewFor(context, profile)
-        provideContent { StreakWidgetContent(view) }
+        provideContent {
+            val prefs = currentState<Preferences>()
+            val renderTick = prefs[WidgetUpdater.RENDER_TICK] ?: 0L
+            val prefProfile = prefs[WidgetUpdater.ACTIVE_PROFILE]
+            val profile = if (renderTick > 0L && prefProfile != null) {
+                prefProfile
+            } else {
+                WidgetStore.activeProfile(context)
+            }
+            val view = WidgetStore.viewFor(context, profile)
+            StreakWidgetContent(view)
+        }
     }
 }
 
-private fun compactMoodLine(view: WidgetStore.ProfileView): String {
-    if (view.headline.isNotBlank() && view.headline.length <= 28) {
-        return view.headline
-    }
-    return when (view.mood) {
-        "celebratory" -> "Clean slate! Crushed it."
-        "happy" -> "Momentum looking good!"
-        "sad" -> "Panda misses you..."
-        "scolding" -> "Snoozed too many times!"
-        "angry" -> "Deadline slipped past!"
-        else -> if (view.active > 0) "${view.active} items in orbit" else "Ready when you are!"
-    }
+private fun compactMoodLine(view: WidgetStore.ProfileView): String = when {
+    view.overdue > 0 -> "${view.overdue} overdue! Tap to clear"
+    view.active > 0 && view.completedToday == 0 && view.streak == 0 ->
+        "${view.active} left today · Start streak!"
+    view.active > 0 && view.completedToday == 0 && view.streak > 0 ->
+        "${view.active} left · Keep ${view.streak}d alive!"
+    view.active > 0 && view.completedToday > 0 ->
+        "${view.completedToday} done · ${view.active} left today"
+    view.active == 0 && view.completedToday > 0 ->
+        "All done today! Crushed it."
+    else -> "No tasks yet · Tap to add"
 }
 
 @Composable

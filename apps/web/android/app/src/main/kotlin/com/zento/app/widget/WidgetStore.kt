@@ -31,6 +31,7 @@ object WidgetStore {
 
     data class ProfileView(
         val active: Int,
+        val completedToday: Int,
         val snoozed: Int,
         val overdue: Int,
         val streak: Int,
@@ -67,7 +68,7 @@ object WidgetStore {
     }
 
     fun viewFor(context: Context, profile: String): ProfileView {
-        val empty = ProfileView(0, 0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
+        val empty = ProfileView(0, 0, 0, 0, 0, emptyList(), "idle", "Open Zento to sync your tasks")
         val raw = snapshotJson(context) ?: return empty
         return try {
             val p = JSONObject(raw).getJSONObject("profiles").getJSONObject(profile)
@@ -75,6 +76,7 @@ object WidgetStore {
             val tasks = parseTasks(arr)
             ProfileView(
                 active = p.optInt("active"),
+                completedToday = p.optInt("completedToday", 0),
                 snoozed = p.optInt("snoozed"),
                 overdue = p.optInt("overdue"),
                 streak = p.optInt("streak", 0),
@@ -218,6 +220,7 @@ object WidgetStore {
                 if (actionType == ACTION_COMPLETE) {
                     val nextActive = maxOf(0, p.optInt("active") - 1)
                     p.put("active", nextActive)
+                    p.put("completedToday", p.optInt("completedToday", 0) + 1)
                     val due = parseIsoMillis(obj.optString("dueAt"))
                     if (due != null && due < nowMs) {
                         p.put("overdue", maxOf(0, p.optInt("overdue") - 1))

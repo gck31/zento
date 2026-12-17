@@ -325,7 +325,10 @@ export function App() {
         onCloseEdit={() => setEditingTask(null)}
         undoItem={undoItem}
         onClearUndo={clearUndo}
-        onDeletedItem={setUndoItem}
+        onDeletedItem={(item) => {
+          setJustCompleted(false);
+          setUndoItem(item);
+        }}
         burstEvent={burstEvent}
         shatterEvent={shatterEvent}
         onClearShatter={clearShatter}

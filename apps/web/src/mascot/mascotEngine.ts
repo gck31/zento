@@ -1,4 +1,5 @@
 // apps/web/src/mascot/mascotEngine.ts
+import { countCompletedToday } from '../db/streakLogic.ts';
 import type { MascotMood, ProfileId, TodoItem } from '../types/todo';
 
 export interface MascotState {
@@ -32,12 +33,15 @@ export function evaluateMascotState(params: {
   items: TodoItem[];
   lastInteractionAt?: string;
   justCompleted?: boolean;
+  nowMs?: number;
 }): MascotState {
   const { profile, items, lastInteractionAt, justCompleted } = params;
   const theme = getProfileTheme(profile);
   const active = items.filter((t) => !t.is_deleted && t.profile === profile);
   const open = active.filter((t) => !t.completed);
-  const now = Date.now();
+  const now = params.nowMs ?? Date.now();
+  const nowDate = new Date(now);
+  const completedToday = countCompletedToday(active, nowDate);
 
   const hasOverdue = open.some((t) => t.dueAt && new Date(t.dueAt).getTime() < now);
   const maxSnoozes = open.reduce((max, t) => Math.max(max, t.snoozeCount), 0);
@@ -96,7 +100,7 @@ export function evaluateMascotState(params: {
     };
   }
 
-  if (justCompleted || open.length <= 2) {
+  if (justCompleted || (completedToday > 0 && open.length <= 2)) {
     return {
       mood: 'happy',
       headline: 'Momentum is looking real good.',
@@ -110,9 +114,14 @@ export function evaluateMascotState(params: {
     };
   }
 
+  const idleHeadline =
+    open.length > 0 && completedToday === 0
+      ? `${open.length} ${theme.label.toLowerCase()} ${open.length === 1 ? 'task' : 'tasks'} waiting today.`
+      : `${open.length} ${theme.label.toLowerCase()} items in orbit.`;
+
   return {
     mood: 'idle',
-    headline: `${open.length} ${theme.label.toLowerCase()} items in orbit.`,
+    headline: idleHeadline,
     subline: 'Steady pace, zero panic. Tap me anytime for a nudge.',
     outfitLabel: theme.outfitLabel,
     accentHex: theme.primary,

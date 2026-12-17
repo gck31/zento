@@ -11,6 +11,7 @@ export interface WidgetTaskItem {
 
 export interface ProfileSnapshot {
   active: number;
+  completedToday: number;
   snoozed: number;
   overdue: number;
   streak: number;

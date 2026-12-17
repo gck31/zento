@@ -5,10 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.currentState
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -57,11 +61,22 @@ private val WORK_BOARD = BoardPalette(
 )
 
 class ZentoGlanceWidget : GlanceAppWidget() {
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val profile = WidgetStore.activeProfile(context)
-        val view = WidgetStore.viewFor(context, profile)
-        val palette = if (profile == WidgetStore.WORK) WORK_BOARD else PERSONAL_BOARD
-        provideContent { BoardWidgetContent(palette, profile, view) }
+        provideContent {
+            val prefs = currentState<Preferences>()
+            val renderTick = prefs[WidgetUpdater.RENDER_TICK] ?: 0L
+            val prefProfile = prefs[WidgetUpdater.ACTIVE_PROFILE]
+            val profile = if (renderTick > 0L && prefProfile != null) {
+                prefProfile
+            } else {
+                WidgetStore.activeProfile(context)
+            }
+            val view = WidgetStore.viewFor(context, profile)
+            val palette = if (profile == WidgetStore.WORK) WORK_BOARD else PERSONAL_BOARD
+            BoardWidgetContent(palette, profile, view)
+        }
     }
 }
 

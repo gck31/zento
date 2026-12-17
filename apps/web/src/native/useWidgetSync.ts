@@ -1,5 +1,6 @@
 // apps/web/src/native/useWidgetSync.ts
 import { useEffect, useState } from 'react';
+import { countCompletedToday } from '../db/streakLogic';
 import { db, snoozeTodoItem, toggleTodoCompleted } from '../db/zentoDb';
 import { evaluateMascotState } from '../mascot/mascotEngine';
 import type { ProfileId, TodoItem } from '../types/todo';
@@ -20,11 +21,14 @@ function buildProfile(
   streakCount: number,
   lastInteractionAt?: string,
 ): ProfileSnapshot {
-  const open = todos.filter((t) => t.profile === profile && !t.completed && t.is_deleted === 0);
+  const profileItems = todos.filter((t) => t.profile === profile && t.is_deleted === 0);
+  const open = profileItems.filter((t) => !t.completed);
+  const completedToday = countCompletedToday(profileItems);
   const now = Date.now();
-  const mascot = evaluateMascotState({ profile, items: todos, lastInteractionAt });
+  const mascot = evaluateMascotState({ profile, items: todos, lastInteractionAt, nowMs: now });
   return {
     active: open.length,
+    completedToday,
     snoozed: open.filter((t) => t.snoozeCount > 0).length,
     overdue: open.filter((t) => t.dueAt && new Date(t.dueAt).getTime() < now).length,
     streak: streakCount,

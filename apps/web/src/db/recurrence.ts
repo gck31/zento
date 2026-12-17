@@ -125,6 +125,7 @@ export function buildNextOccurrence(
     ...completedTask,
     id: crypto.randomUUID(),
     completed: false,
+    completedAt: undefined,
     snoozeCount: 0,
     dueAt: computeNextDueAt(completedTask.dueAt, rule, now),
     createdAt: tsIso,

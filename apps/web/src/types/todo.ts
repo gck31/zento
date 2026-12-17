@@ -22,6 +22,7 @@ export interface TodoItem {
   dueAt?: string;
   recurrence?: RecurrenceRule;
   completed: boolean;
+  completedAt?: string;
   snoozeCount: number;
   createdAt: string;
   updated_at: string;

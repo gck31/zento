@@ -6,7 +6,7 @@ interface Props {
   profile: ProfileId;
   onProfile: (p: ProfileId) => void;
   darkMode: boolean;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin: { x: number; y: number }) => void;
   dirtyCount: number;
   streakCount: number;
   accent: string;
@@ -62,7 +62,14 @@ export function AppHeader({
         </div>
         <button
           type="button"
-          onClick={onToggleTheme}
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const hasCoords = e.clientX !== 0 || e.clientY !== 0;
+            onToggleTheme({
+              x: hasCoords ? e.clientX : rect.left + rect.width / 2,
+              y: hasCoords ? e.clientY : rect.top + rect.height / 2,
+            });
+          }}
           aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-current/15 transition hover:bg-current/5 motion-reduce:transition-none sm:h-11 sm:w-11"
         >

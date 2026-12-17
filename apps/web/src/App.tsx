@@ -2,41 +2,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  LAST_WRAPUP_DATE_KEY,
-  completeEveningWrapUp,
-  createTodoItem,
-  db,
-  getEffectiveStreak,
-  localDateKey,
-  restoreTodoItem,
-  setMeta,
-  snoozeTodoItem,
-  softDeleteTodoItem,
-  toggleTodoCompleted,
-  updateTodoItem,
+  LAST_WRAPUP_DATE_KEY, createTodoItem, db, getEffectiveStreak,
+  localDateKey, setMeta, snoozeTodoItem, toggleTodoCompleted, updateTodoItem,
 } from './db/zentoDb';
 import { resolveDatePresetIso, resolveSnoozePresetIso, type SnoozePreset } from './db/recurrence';
 import { evaluateMascotState } from './mascot/mascotEngine';
 import { useBackUnwind } from './hooks/useBackUnwind';
 import { useAutoClear } from './hooks/useAutoClear';
 import { MascotHero } from './components/MascotHero';
-import { UndoToast } from './components/UndoToast';
-import { EnvelopeSealOverlay } from './components/EnvelopeSealOverlay';
+import { type EnvelopePayload } from './components/EnvelopeSealOverlay';
 import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
+import { type ShatterEvent } from './components/GlassShatterOverlay';
 import { AppHeader } from './components/AppHeader';
-import { TabBar } from './components/TabBar';
+import { AppOverlays } from './components/AppOverlays';
 import { TaskList } from './components/TaskList';
-import { QuickAddForm } from './components/QuickAddForm';
+import { QuickCaptureBar } from './components/QuickCaptureBar';
+import { type ComposerDraft } from './components/TaskComposerSheet';
 import { AndroidNotesCard } from './components/AndroidNotesCard';
 import { useWidgetSync } from './native/useWidgetSync';
+import { readDynamicAppIconEnabled, setAppIconMood, writeDynamicAppIconEnabled } from './native/widgetBridge';
 import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
-import { TaskEditSheet } from './components/TaskEditSheet';
-import { CelebrationBurst, type BurstEvent } from './components/CelebrationBurst';
+import { type BurstEvent } from './components/CelebrationBurst';
 import { VaultView, type VaultTab } from './components/VaultView';
 import { ScheduleView } from './components/ScheduleView';
-import { EveningWrapUpSheet } from './components/EveningWrapUpSheet';
-import type { ProfileId, RecurrenceRule, TabId, TaskBucket, TodoItem } from './types/todo';
+import type { ProfileId, TabId, TaskBucket, TodoItem } from './types/todo';
 
 function readStored<T extends string>(key: string, fallback: T, valid: (v: string | null) => v is T): T {
   try {
@@ -56,23 +46,17 @@ export function App() {
   const [darkMode, setDarkMode] = useState<boolean>(
     () => readStored('zento_theme', 'dark', (v): v is 'dark' | 'light' => v === 'dark' || v === 'light') === 'dark',
   );
+  const [dynamicAppIcon, setDynamicAppIcon] = useState<boolean>(() => readDynamicAppIconEnabled());
   const [quickTitle, setQuickTitle] = useState('');
-  const [quickNotes, setQuickNotes] = useState('');
-  const [quickDueAt, setQuickDueAt] = useState<string | undefined>(undefined);
-  const [quickRecurrence, setQuickRecurrence] = useState<RecurrenceRule>('none');
-  const [quickCategory, setQuickCategory] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerSession, setComposerSession] = useState(0);
   const [wrapUpOpen, setWrapUpOpen] = useState(false);
-  const [quickBucket, setQuickBucket] = useState<TaskBucket>('today');
   const [justCompleted, setJustCompleted] = useState(false);
   const [editingTask, setEditingTask] = useState<TodoItem | null>(null);
   const [undoItem, setUndoItem] = useState<TodoItem | null>(null);
   const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
-  const [envelopePayload, setEnvelopePayload] = useState<{
-    title: string;
-    profile: ProfileId;
-    bucket: TaskBucket;
-  } | null>(null);
+  const [shatterEvent, setShatterEvent] = useState<ShatterEvent | null>(null);
+  const [envelopePayload, setEnvelopePayload] = useState<EnvelopePayload | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -84,10 +68,9 @@ export function App() {
     try { localStorage.setItem('zento_profile', profile); } catch {}
   }, [profile]);
 
-  const clearEnvelope = useCallback(() => setEnvelopePayload(null), []);
   const clearUndo = useCallback(() => setUndoItem(null), []);
   const clearBurst = useCallback(() => setBurstEvent(null), []);
-  useAutoClear(envelopePayload, 1200, clearEnvelope);
+  const clearShatter = useCallback(() => setShatterEvent(null), []);
   useAutoClear(undoItem, 5000, clearUndo);
   useAutoClear(burstEvent, 900, clearBurst);
 
@@ -95,10 +78,9 @@ export function App() {
     () => [
       () => (envelopePayload ? (setEnvelopePayload(null), true) : false),
       () => (undoItem ? (setUndoItem(null), true) : false),
-      () => (activeTab === 'home' && composerOpen ? (setComposerOpen(false), true) : false),
       () => (activeTab !== 'home' ? (setActiveTab('home'), true) : false),
     ],
-    [envelopePayload, undoItem, activeTab, composerOpen],
+    [envelopePayload, undoItem, activeTab],
   );
   useBackUnwind(backHandlers);
 
@@ -120,7 +102,7 @@ export function App() {
     setProfile(next);
     void setMeta('active_profile', next);
   }, []);
-  useWidgetSync(todos, loaded, lastInteractionAt, streakCount, profile, adoptWidgetProfile);
+  useWidgetSync(todos, loaded, lastInteractionAt, streakCount, profile, adoptWidgetProfile, dynamicAppIcon);
 
   const mascot = useMemo(
     () => evaluateMascotState({ profile, items: todos, lastInteractionAt, justCompleted }),
@@ -129,38 +111,50 @@ export function App() {
 
   const profileTodos = useMemo(() => todos.filter((t) => t.profile === profile), [todos, profile]);
   const todayTodos = useMemo(() => profileTodos.filter((t) => t.bucket === 'today'), [profileTodos]);
-
   const accentColor = profile === 'work' ? '#7C3AED' : '#2D6A4F';
-  const showComposer = activeTab === 'today' || activeTab === 'vault' || (activeTab === 'home' && composerOpen);
 
-  async function handleAddTask(e: React.FormEvent) {
-    e.preventDefault();
-    const clean = quickTitle.trim();
-    if (!clean) return;
-    const bucket: TaskBucket =
-      activeTab === 'today'
-        ? 'today'
-        : activeTab === 'vault'
-          ? (vaultSubTab === 'goals' ? 'goal' : 'inbox')
-          : quickBucket;
-    const defaultDue = bucket === 'today' ? resolveDatePresetIso('today') : undefined;
-    await createTodoItem({
+  const defaultBucket: TaskBucket =
+    activeTab === 'vault' ? (vaultSubTab === 'goals' ? 'goal' : 'inbox') : 'today';
+
+  const openComposer = useCallback(() => {
+    setComposerSession((n) => n + 1);
+    setComposerOpen(true);
+  }, []);
+
+  async function sealDraft(draft: ComposerDraft) {
+    const defaultDue = draft.bucket === 'today' ? resolveDatePresetIso('today') : undefined;
+    const item = await createTodoItem({
       profile,
-      bucket,
-      title: clean,
-      notes: quickNotes || undefined,
-      category: quickCategory || undefined,
-      dueAt: quickDueAt ?? defaultDue,
-      recurrence: quickRecurrence,
+      bucket: draft.bucket,
+      title: draft.title,
+      notes: draft.notes || undefined,
+      category: draft.category || undefined,
+      dueAt: draft.dueAt ?? defaultDue,
+      recurrence: draft.recurrence,
     });
     setQuickTitle('');
-    setQuickNotes('');
-    setQuickDueAt(undefined);
-    setQuickRecurrence('none');
-    setQuickCategory('');
-    setComposerOpen(false);
     setJustCompleted(false);
-    setEnvelopePayload({ title: clean, profile, bucket });
+    setEnvelopePayload({
+      id: Date.now(),
+      title: item.title,
+      profile,
+      bucket: item.bucket,
+      category: item.category,
+    });
+  }
+
+  async function handleQuickSeal() {
+    const clean = quickTitle.trim();
+    if (!clean) return;
+    navigator.vibrate?.(10);
+    await sealDraft({
+      title: clean,
+      notes: '',
+      dueAt: defaultBucket === 'today' ? resolveDatePresetIso('today') : undefined,
+      recurrence: 'none',
+      bucket: defaultBucket,
+      category: '',
+    });
   }
 
   async function handleToggle(id: string) {
@@ -177,6 +171,13 @@ export function App() {
     await snoozeTodoItem(id, resolveSnoozePresetIso(preset));
   }
 
+  const quickPlaceholder =
+    activeTab === 'vault'
+      ? vaultSubTab === 'goals'
+        ? `Add a ${profile} goal milestone...`
+        : `Capture a ${profile} idea...`
+      : `Quick capture ${profile} task...`;
+
   return (
     <div className="min-h-screen pb-28">
       <AtmosphericBackdrop darkMode={darkMode} profile={profile} />
@@ -189,7 +190,11 @@ export function App() {
           void setMeta('active_profile', next);
         }}
         darkMode={darkMode}
-        onToggleTheme={() => setDarkMode((p) => { void setMeta('theme_mode', !p ? 'dark' : 'light'); return !p; })}
+        onToggleTheme={(origin) => {
+          navigator.vibrate?.(8);
+          setShatterEvent({ id: Date.now(), x: origin.x, y: origin.y, fromDark: darkMode, accent: accentColor });
+          setDarkMode((p) => { void setMeta('theme_mode', !p ? 'dark' : 'light'); return !p; });
+        }}
         dirtyCount={dirtyCount}
         streakCount={streakCount}
         accent={accentColor}
@@ -209,7 +214,7 @@ export function App() {
               accent={accentColor}
               wrappedToday={wrappedToday}
               onNavigate={setActiveTab}
-              onNewTask={() => setComposerOpen((v) => !v)}
+              onNewTask={openComposer}
               onOpenWrapUp={() => setWrapUpOpen(true)}
             />
           </>
@@ -219,40 +224,22 @@ export function App() {
           <h2 className="px-1 text-lg font-semibold capitalize">{activeTab}</h2>
         )}
 
-        {showComposer && (
-          <QuickAddForm
+        {(activeTab === 'today' || activeTab === 'vault') && (
+          <QuickCaptureBar
             profile={profile}
             accent={accentColor}
             title={quickTitle}
             onTitle={setQuickTitle}
-            notes={quickNotes}
-            onNotes={setQuickNotes}
-            bucket={quickBucket}
-            onBucket={setQuickBucket}
-            dueAt={quickDueAt}
-            onDueAt={setQuickDueAt}
-            recurrence={quickRecurrence}
-            onRecurrence={setQuickRecurrence}
-            category={quickCategory}
-            onCategory={setQuickCategory}
-            lockBucket={activeTab !== 'home'}
-            placeholder={
-              activeTab === 'vault'
-                ? vaultSubTab === 'goals'
-                  ? `Add a ${profile} goal milestone...`
-                  : `Capture a ${profile} idea or scratchpad note...`
-                : undefined
-            }
-            activeCount={(activeTab === 'today' ? todayTodos : profileTodos).filter((t) => !t.completed).length}
-            onSubmit={handleAddTask}
-            autoFocus={activeTab === 'home'}
+            placeholder={quickPlaceholder}
+            onQuickSeal={() => void handleQuickSeal()}
+            onOpenSheet={openComposer}
           />
         )}
 
         {activeTab === 'today' && (
           <TaskList
             items={todayTodos}
-            emptyLabel={`No ${profile} items for today yet. Seal one above or promote from Vault.`}
+            emptyLabel={`No ${profile} items for today yet. Capture one above or promote from Vault.`}
             onToggle={handleToggle}
             onSnooze={handleSnooze}
             onEdit={setEditingTask}
@@ -269,7 +256,13 @@ export function App() {
             onPromoteToToday={async (item) => {
               navigator.vibrate?.(10);
               await updateTodoItem(item.id, { bucket: 'today', dueAt: item.dueAt ?? resolveDatePresetIso('today') });
-              setEnvelopePayload({ title: item.title, profile, bucket: 'today' });
+              setEnvelopePayload({
+                id: Date.now(),
+                title: item.title,
+                profile,
+                bucket: 'today',
+                category: item.category,
+              });
             }}
             onStepProgress={async (goal, delta) => {
               navigator.vibrate?.(10);
@@ -294,50 +287,55 @@ export function App() {
 
         {activeTab === 'sync' && (
           <>
-            <SyncPanel accent={accentColor} />
+            <SyncPanel
+              accent={accentColor}
+              dynamicAppIcon={dynamicAppIcon}
+              onToggleDynamicAppIcon={(enabled) => {
+                setDynamicAppIcon(enabled);
+                writeDynamicAppIconEnabled(enabled);
+                void setAppIconMood(enabled ? mascot.mood : 'happy');
+              }}
+            />
             <AndroidNotesCard />
           </>
         )}
       </main>
 
-      <UndoToast
-        item={undoItem}
-        accent={accentColor}
-        onUndo={(t) => {
-          navigator.vibrate?.(10);
-          setUndoItem(null);
-          void restoreTodoItem(t.id);
-        }}
-      />
-
-      <EveningWrapUpSheet
-        open={wrapUpOpen}
+      <AppOverlays
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         profile={profile}
-        accent={accentColor}
-        items={profileTodos}
+        accentColor={accentColor}
+        profileTodos={profileTodos}
         streakCount={streakCount}
         wrappedToday={wrappedToday}
-        onClose={() => setWrapUpOpen(false)}
-        onCompleteTask={handleToggle}
-        onMoveTomorrow={(id) => void handleSnooze(id, 'tomorrow')}
-        onMoveToIdeas={async (id) => { navigator.vibrate?.(10); await updateTodoItem(id, { bucket: 'inbox', dueAt: undefined }); }}
-        onFinishWrapUp={async () => {
-          navigator.vibrate?.(10);
-          await completeEveningWrapUp();
+        quickTitle={quickTitle}
+        quickPlaceholder={quickPlaceholder}
+        defaultBucket={defaultBucket}
+        lockBucket={activeTab === 'today' || activeTab === 'vault'}
+        composerOpen={composerOpen}
+        composerSession={composerSession}
+        onCloseComposer={() => setComposerOpen(false)}
+        onSealDraft={sealDraft}
+        wrapUpOpen={wrapUpOpen}
+        onCloseWrapUp={() => setWrapUpOpen(false)}
+        onToggleTask={handleToggle}
+        onSnoozeTask={handleSnooze}
+        onWrapUpComplete={() => {
           setWrapUpOpen(false);
           setBurstEvent({ id: Date.now(), intensity: 'milestone', accent: accentColor });
         }}
+        editingTask={editingTask}
+        onCloseEdit={() => setEditingTask(null)}
+        undoItem={undoItem}
+        onClearUndo={clearUndo}
+        onDeletedItem={setUndoItem}
+        burstEvent={burstEvent}
+        shatterEvent={shatterEvent}
+        onClearShatter={clearShatter}
+        envelopePayload={envelopePayload}
+        onClearEnvelope={() => setEnvelopePayload(null)}
       />
-      <TaskEditSheet
-        task={editingTask}
-        accent={accentColor}
-        onClose={() => setEditingTask(null)}
-        onSave={async (id, patch) => { await updateTodoItem(id, patch); }}
-        onDelete={async (id) => { navigator.vibrate?.(10); const d = await softDeleteTodoItem(id); if (d) setUndoItem(d); }}
-      />
-      <CelebrationBurst event={burstEvent} />
-      <EnvelopeSealOverlay payload={envelopePayload} onDismiss={() => setEnvelopePayload(null)} />
-      <TabBar active={activeTab} onChange={setActiveTab} accent={accentColor} />
     </div>
   );
 }

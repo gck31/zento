@@ -1,7 +1,7 @@
 // apps/web/src/components/SyncPanel.tsx
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Radar, RefreshCw, Upload, Wifi } from 'lucide-react';
+import { Download, Radar, RefreshCw, Sparkles, Upload, Wifi } from 'lucide-react';
 import { db } from '../db/zentoDb';
 import {
   LAST_SYNC_KEY,
@@ -17,12 +17,14 @@ import { exportBackup, importBackup } from '../sync/backup';
 
 interface Props {
   accent: string;
+  dynamicAppIcon: boolean;
+  onToggleDynamicAppIcon: (enabled: boolean) => void;
 }
 
 const btn =
   'flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-current/15 px-3 text-sm font-medium';
 
-export function SyncPanel({ accent }: Props) {
+export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Props) {
   const pending = useLiveQuery(() => db.todos.where('_dirty').equals(1).count(), [], 0);
   const savedUrl = useLiveQuery(async () => (await db.meta.get(SYNC_URL_KEY))?.value ?? '', [], '');
   const savedToken = useLiveQuery(async () => (await db.meta.get(SYNC_TOKEN_KEY))?.value ?? '', [], '');
@@ -246,6 +248,37 @@ export function SyncPanel({ accent }: Props) {
             }}
           />
         </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 border-t border-current/10 pt-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--profile-accent-text)' }} />
+            <span>Dynamic Mood App Icon</span>
+          </div>
+          <p className="text-[11px] leading-relaxed opacity-70">
+            Matches the Android launcher icon to Panda&apos;s mood (opt-in; may briefly refresh your home launcher).
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={dynamicAppIcon}
+          aria-label="Dynamic Mood App Icon"
+          onClick={() => onToggleDynamicAppIcon(!dynamicAppIcon)}
+          className="flex min-h-[44px] min-w-[48px] shrink-0 items-center justify-center"
+        >
+          <span
+            className="relative inline-flex h-7 w-12 items-center rounded-full border border-current/15 p-0.5 transition-colors motion-reduce:transition-none"
+            style={dynamicAppIcon ? { backgroundColor: accent } : undefined}
+          >
+            <span
+              className={`h-5 w-5 rounded-full shadow-sm transition-transform motion-reduce:transition-none ${
+                dynamicAppIcon ? 'translate-x-5 bg-white' : 'translate-x-0 bg-current opacity-60'
+              }`}
+            />
+          </span>
+        </button>
       </div>
     </section>
   );

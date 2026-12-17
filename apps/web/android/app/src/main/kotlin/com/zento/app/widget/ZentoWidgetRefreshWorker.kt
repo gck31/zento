@@ -1,7 +1,6 @@
 package com.zento.app.widget
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -17,7 +16,7 @@ class ZentoWidgetRefreshWorker(
 
     override suspend fun doWork(): Result {
         WidgetStore.recalculateTimeMoods(applicationContext)
-        ZentoGlanceWidget().updateAll(applicationContext)
+        WidgetUpdater.updateAllWidgets(applicationContext)
         return Result.success()
     }
 

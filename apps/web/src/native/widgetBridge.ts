@@ -37,13 +37,32 @@ interface WidgetBridgePlugin {
   setSnapshot(options: { snapshot: string; profile: ProfileId }): Promise<void>;
   getProfile(): Promise<{ profile: ProfileId }>;
   drainPendingActions(): Promise<{ actions: PendingWidgetAction[] }>;
+  setAppIconMood(options: { mood: MascotMood }): Promise<{ alias: string; changed: boolean }>;
   refresh(): Promise<void>;
 }
 
 const WidgetBridge = registerPlugin<WidgetBridgePlugin>('WidgetBridge');
 
+export const DYNAMIC_APP_ICON_KEY = 'zento_dynamic_app_icon';
+
 export const isNativeAndroid = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+
+export function readDynamicAppIconEnabled(): boolean {
+  try {
+    return localStorage.getItem(DYNAMIC_APP_ICON_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeDynamicAppIconEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(DYNAMIC_APP_ICON_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+}
 
 /** No-ops on the web so browser behavior is unchanged. */
 export async function pushWidgetSnapshot(snapshot: WidgetSnapshot): Promise<void> {
@@ -72,5 +91,15 @@ export async function drainPendingWidgetActions(): Promise<PendingWidgetAction[]
     return Array.isArray(actions) ? actions : [];
   } catch {
     return [];
+  }
+}
+
+/** Switches the Android launcher activity-alias icon to match Panda's mood. */
+export async function setAppIconMood(mood: MascotMood): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await WidgetBridge.setAppIconMood({ mood });
+  } catch {
+    // Never disrupt app flows if launcher refuses alias toggle.
   }
 }

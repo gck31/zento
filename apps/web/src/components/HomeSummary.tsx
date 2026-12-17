@@ -9,6 +9,8 @@ import {
   Plus,
   TriangleAlert,
 } from 'lucide-react';
+import { PondRippleOverlay } from './PondRipple';
+import { usePondRipple } from '../hooks/usePondRipple';
 import type { TabId, TodoItem } from '../types/todo';
 
 interface Props {
@@ -18,6 +20,45 @@ interface Props {
   onNavigate: (t: TabId) => void;
   onNewTask: () => void;
   onOpenWrapUp: () => void;
+}
+
+function DockButton({
+  label,
+  Icon,
+  primary,
+  accent,
+  onClick,
+}: {
+  label: string;
+  Icon: typeof Plus;
+  primary?: boolean;
+  accent: string;
+  onClick: () => void;
+}) {
+  const { waves, trigger } = usePondRipple();
+
+  return (
+    <button
+      type="button"
+      onPointerDown={trigger}
+      onClick={onClick}
+      className={`relative flex min-h-[64px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl px-1 py-2 text-[11px] font-semibold transition active:scale-[0.97] motion-reduce:transition-none ${
+        primary ? 'text-white shadow-md' : 'zento-card hover:border-current/25'
+      }`}
+      style={primary ? { backgroundColor: accent } : undefined}
+    >
+      <PondRippleOverlay waves={waves} color={primary ? 'rgba(255,255,255,0.45)' : accent} />
+      <span
+        className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-xl ${
+          primary ? 'bg-white/20' : 'bg-current/5'
+        }`}
+        style={primary ? undefined : { color: 'var(--profile-accent-text)' }}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="relative z-10 truncate">{label}</span>
+    </button>
+  );
 }
 
 export function HomeSummary({
@@ -38,8 +79,6 @@ export function HomeSummary({
   const openTodayCount = open.filter((t) => t.bucket === 'today').length;
   const snoozed = open.filter((t) => t.snoozeCount > 0).length;
   const overdue = open.filter((t) => t.dueAt && new Date(t.dueAt).getTime() < now).length;
-  const pill =
-    'flex min-h-[44px] items-center gap-1.5 rounded-full border border-current/15 px-4 text-xs font-semibold';
   const stats = [
     { label: 'Active', value: open.length, Icon: CheckCircle2 },
     { label: 'Snoozed', value: snoozed, Icon: AlarmClock },
@@ -48,24 +87,11 @@ export function HomeSummary({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={onNewTask}
-          className={`${pill} text-white`}
-          style={{ backgroundColor: accent, borderColor: accent }}
-        >
-          <Plus className="h-4 w-4" /> New task
-        </button>
-        <button type="button" onClick={() => onNavigate('today')} className={pill}>
-          <CheckCircle2 className="h-4 w-4" /> Today
-        </button>
-        <button type="button" onClick={() => onNavigate('vault')} className={pill}>
-          <Archive className="h-4 w-4" /> Vault
-        </button>
-        <button type="button" onClick={() => onNavigate('schedule')} className={pill}>
-          <CalendarDays className="h-4 w-4" /> Schedule
-        </button>
+      <div className="grid grid-cols-4 gap-2">
+        <DockButton label="+ New" Icon={Plus} primary accent={accent} onClick={onNewTask} />
+        <DockButton label="Today" Icon={CheckCircle2} accent={accent} onClick={() => onNavigate('today')} />
+        <DockButton label="Vault" Icon={Archive} accent={accent} onClick={() => onNavigate('vault')} />
+        <DockButton label="Schedule" Icon={CalendarDays} accent={accent} onClick={() => onNavigate('schedule')} />
       </div>
 
       <section className="zento-card grid grid-cols-3 divide-x divide-current/10 py-3 text-center">

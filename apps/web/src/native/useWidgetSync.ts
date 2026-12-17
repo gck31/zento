@@ -8,6 +8,7 @@ import {
   isNativeAndroid,
   pushWidgetSnapshot,
   readWidgetProfile,
+  setAppIconMood,
   type PendingWidgetAction,
   type ProfileSnapshot,
   type WidgetSnapshot,
@@ -56,7 +57,7 @@ async function applyPendingActions(actions: PendingWidgetAction[]): Promise<void
 
 /**
  * Drains offline widget actions into Dexie, adopts profile toggles from the Android widget,
- * and pushes fresh task/mood snapshots back to SharedPreferences on every Dexie write.
+ * pushes fresh task/mood snapshots back to SharedPreferences, and optionally updates the launcher icon.
  */
 export function useWidgetSync(
   todos: TodoItem[],
@@ -65,6 +66,7 @@ export function useWidgetSync(
   streakCount: number,
   profile: ProfileId,
   onAdoptProfile: (p: ProfileId) => void,
+  dynamicAppIcon: boolean,
 ): void {
   const [widgetAdopted, setWidgetAdopted] = useState<boolean>(() => !isNativeAndroid());
 
@@ -94,15 +96,21 @@ export function useWidgetSync(
 
   useEffect(() => {
     if (!isNativeAndroid() || !loaded || !widgetAdopted) return;
+    const personalSnap = buildProfile('personal', todos, streakCount, lastInteractionAt);
+    const workSnap = buildProfile('work', todos, streakCount, lastInteractionAt);
     const snapshot: WidgetSnapshot = {
       profile,
       updatedAt: new Date().toISOString(),
       lastInteractionAt,
       profiles: {
-        personal: buildProfile('personal', todos, streakCount, lastInteractionAt),
-        work: buildProfile('work', todos, streakCount, lastInteractionAt),
+        personal: personalSnap,
+        work: workSnap,
       },
     };
     void pushWidgetSnapshot(snapshot);
-  }, [todos, loaded, widgetAdopted, lastInteractionAt, streakCount, profile]);
+    if (dynamicAppIcon) {
+      const activeMood = profile === 'work' ? workSnap.mood : personalSnap.mood;
+      void setAppIconMood(activeMood);
+    }
+  }, [todos, loaded, widgetAdopted, lastInteractionAt, streakCount, profile, dynamicAppIcon]);
 }

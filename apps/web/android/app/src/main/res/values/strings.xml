@@ -4,5 +4,8 @@
     <string name="title_activity_main">Zento</string>
     <string name="package_name">com.zento.app</string>
     <string name="custom_url_scheme">com.zento.app</string>
-    <string name="widget_description">Zento tasks and panda mood. Tap the pill to switch Personal / Work.</string>
+    <string name="board_widget_label">Zento · Task Board</string>
+    <string name="streak_widget_label">Zento · Streak Panda</string>
+    <string name="widget_description">Interactive Personal &amp; Work task board with in-place switching, complete, and +1d snooze.</string>
+    <string name="streak_widget_description">Duolingo-style Streak Panda companion with live mood gradients.</string>
 </resources>

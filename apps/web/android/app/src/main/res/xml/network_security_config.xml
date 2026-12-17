@@ -5,6 +5,7 @@
   app-wide. The sync server is never exposed to the internet by this app.
 -->
 <network-security-config>
+    <!-- capacitor:cleartext orig=true -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />

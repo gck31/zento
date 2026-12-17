@@ -48,7 +48,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Zento Sync", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Zento Sync", version="0.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_extra_cors_origins(),

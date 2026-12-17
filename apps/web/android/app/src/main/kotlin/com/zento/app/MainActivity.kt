@@ -2,6 +2,7 @@ package com.zento.app
 
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import com.getcapacitor.BridgeActivity
 import com.zento.app.widget.WidgetBridgePlugin
 import com.zento.app.widget.ZentoWidgetRefreshWorker
@@ -11,6 +12,7 @@ class MainActivity : BridgeActivity() {
         // Local (non-npm) plugins must be registered before super.onCreate.
         registerPlugin(WidgetBridgePlugin::class.java)
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         ZentoWidgetRefreshWorker.schedule(this)
 
         lateinit var backCallback: OnBackPressedCallback

@@ -21,13 +21,16 @@ object WidgetUpdater {
     val RENDER_TICK = longPreferencesKey("render_tick")
     val ACTIVE_PROFILE = stringPreferencesKey("active_profile")
 
-    fun moodDrawableRes(mood: String): Int = when (mood) {
-        "celebratory" -> R.drawable.img_panda_celebratory
-        "happy" -> R.drawable.img_panda_happy
-        "sad" -> R.drawable.img_panda_sad
-        "scolding" -> R.drawable.img_panda_scolding
-        "angry" -> R.drawable.img_panda_angry
-        else -> R.drawable.img_panda_idle
+    fun moodDrawableRes(mood: String, profile: String = WidgetStore.PERSONAL): Int {
+        val isWork = profile == WidgetStore.WORK
+        return when (mood) {
+            "celebratory" -> if (isWork) R.drawable.img_panda_work_celebratory else R.drawable.img_panda_celebratory
+            "happy" -> if (isWork) R.drawable.img_panda_work_happy else R.drawable.img_panda_happy
+            "sad" -> if (isWork) R.drawable.img_panda_work_sad else R.drawable.img_panda_sad
+            "scolding" -> if (isWork) R.drawable.img_panda_work_scolding else R.drawable.img_panda_scolding
+            "angry" -> if (isWork) R.drawable.img_panda_work_angry else R.drawable.img_panda_angry
+            else -> if (isWork) R.drawable.img_panda_work_idle else R.drawable.img_panda_idle
+        }
     }
 
     fun moodGradientRes(mood: String): Int = when (mood) {

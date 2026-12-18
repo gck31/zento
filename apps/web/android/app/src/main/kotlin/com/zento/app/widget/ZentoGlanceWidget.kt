@@ -115,7 +115,7 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood)),
+                    provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood, profile)),
                     contentDescription = "Panda ${v.mood}",
                     contentScale = ContentScale.Fit,
                     modifier = GlanceModifier.size(44.dp),
@@ -159,7 +159,7 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood)),
+                    provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood, profile)),
                     contentDescription = "Panda empty state",
                     contentScale = ContentScale.Fit,
                     modifier = GlanceModifier.size(84.dp),

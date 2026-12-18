@@ -37,6 +37,7 @@ export function PandaMascot({ state, profile, onPoke, size = 'lg' }: PandaMascot
   const dim = size === 'lg' ? 116 : 64;
   const theme = getProfileTheme(profile);
   const { mood } = state;
+  const assetPrefix = profile === 'work' ? 'zen-work' : 'zen';
 
   const auraPrimary = mood === 'angry' ? '#F59E0B' : theme.primary;
   const auraSecondary =
@@ -115,9 +116,9 @@ export function PandaMascot({ state, profile, onPoke, size = 'lg' }: PandaMascot
       >
         <AnimatePresence mode="wait">
           <motion.img
-            key={mood}
-            src={`/mascot/zen-${mood}.webp`}
-            alt={`Zen the Panda (${mood})`}
+            key={`${profile}-${mood}`}
+            src={`/mascot/${assetPrefix}-${mood}.webp`}
+            alt={`Zen the Panda (${profile} ${mood})`}
             width={dim}
             height={dim}
             draggable={false}

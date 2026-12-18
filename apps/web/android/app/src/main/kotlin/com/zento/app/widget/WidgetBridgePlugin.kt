@@ -73,16 +73,18 @@ class WidgetBridgePlugin : Plugin() {
         }
     }
 
-    /** Switches launcher activity-alias icon to match Panda's current mood without killing the app. */
+    /** Switches launcher activity-alias icon to match Panda's current mood and profile without killing the app. */
     @PluginMethod
     fun setAppIconMood(call: PluginCall) {
         try {
             val mood = call.getString("mood") ?: "happy"
+            val profile = call.getString("profile") ?: WidgetStore.PERSONAL
+            val isWork = profile == WidgetStore.WORK
             val targetAlias = when (mood) {
-                "celebratory" -> ALIAS_CELEBRATORY
-                "sad" -> ALIAS_SAD
-                "angry", "scolding" -> ALIAS_ANGRY
-                else -> ALIAS_DEFAULT
+                "celebratory" -> if (isWork) ALIAS_WORK_CELEBRATORY else ALIAS_CELEBRATORY
+                "sad" -> if (isWork) ALIAS_WORK_SAD else ALIAS_SAD
+                "angry", "scolding" -> if (isWork) ALIAS_WORK_ANGRY else ALIAS_ANGRY
+                else -> if (isWork) ALIAS_WORK_DEFAULT else ALIAS_DEFAULT
             }
 
             val appContext = context.applicationContext
@@ -167,6 +169,19 @@ class WidgetBridgePlugin : Plugin() {
         private const val ALIAS_CELEBRATORY = "com.zento.app.MainActivityCelebratory"
         private const val ALIAS_SAD = "com.zento.app.MainActivitySad"
         private const val ALIAS_ANGRY = "com.zento.app.MainActivityAngry"
-        private val ALL_ALIASES = listOf(ALIAS_DEFAULT, ALIAS_CELEBRATORY, ALIAS_SAD, ALIAS_ANGRY)
+        private const val ALIAS_WORK_DEFAULT = "com.zento.app.MainActivityWorkDefault"
+        private const val ALIAS_WORK_CELEBRATORY = "com.zento.app.MainActivityWorkCelebratory"
+        private const val ALIAS_WORK_SAD = "com.zento.app.MainActivityWorkSad"
+        private const val ALIAS_WORK_ANGRY = "com.zento.app.MainActivityWorkAngry"
+        private val ALL_ALIASES = listOf(
+            ALIAS_DEFAULT,
+            ALIAS_CELEBRATORY,
+            ALIAS_SAD,
+            ALIAS_ANGRY,
+            ALIAS_WORK_DEFAULT,
+            ALIAS_WORK_CELEBRATORY,
+            ALIAS_WORK_SAD,
+            ALIAS_WORK_ANGRY,
+        )
     }
 }

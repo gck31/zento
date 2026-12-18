@@ -38,7 +38,7 @@ interface WidgetBridgePlugin {
   setSnapshot(options: { snapshot: string; profile: ProfileId }): Promise<void>;
   getProfile(): Promise<{ profile: ProfileId }>;
   drainPendingActions(): Promise<{ actions: PendingWidgetAction[] }>;
-  setAppIconMood(options: { mood: MascotMood }): Promise<{ alias: string; changed: boolean }>;
+  setAppIconMood(options: { mood: MascotMood; profile?: ProfileId }): Promise<{ alias: string; changed: boolean }>;
   refresh(): Promise<void>;
 }
 
@@ -95,11 +95,14 @@ export async function drainPendingWidgetActions(): Promise<PendingWidgetAction[]
   }
 }
 
-/** Switches the Android launcher activity-alias icon to match Panda's mood. */
-export async function setAppIconMood(mood: MascotMood): Promise<void> {
+/** Switches the Android launcher activity-alias icon to match Panda's mood and profile. */
+export async function setAppIconMood(
+  mood: MascotMood,
+  profile: ProfileId = 'personal',
+): Promise<void> {
   if (!isNativeAndroid()) return;
   try {
-    await WidgetBridge.setAppIconMood({ mood });
+    await WidgetBridge.setAppIconMood({ mood, profile });
   } catch {
     // Never disrupt app flows if launcher refuses alias toggle.
   }

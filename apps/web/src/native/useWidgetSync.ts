@@ -74,8 +74,8 @@ export function useWidgetSync(
   dynamicAppIcon: boolean,
 ): void {
   const [widgetAdopted, setWidgetAdopted] = useState<boolean>(() => !isNativeAndroid());
-  const pendingIconMoodRef = useRef<MascotMood | null>(null);
-  const lastAppliedIconMoodRef = useRef<MascotMood | null>(null);
+  const pendingIconRef = useRef<{ mood: MascotMood; profile: ProfileId } | null>(null);
+  const lastAppliedIconKeyRef = useRef<string | null>(null);
   const wasDynamicRef = useRef(dynamicAppIcon);
 
   useEffect(() => {
@@ -84,11 +84,12 @@ export function useWidgetSync(
 
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        const queued = pendingIconMoodRef.current;
-        if (queued && queued !== lastAppliedIconMoodRef.current) {
-          pendingIconMoodRef.current = null;
-          lastAppliedIconMoodRef.current = queued;
-          void setAppIconMood(queued);
+        const queued = pendingIconRef.current;
+        const queuedKey = queued ? `${queued.profile}:${queued.mood}` : null;
+        if (queued && queuedKey && queuedKey !== lastAppliedIconKeyRef.current) {
+          pendingIconRef.current = null;
+          lastAppliedIconKeyRef.current = queuedKey;
+          void setAppIconMood(queued.mood, queued.profile);
         }
         return;
       }
@@ -133,10 +134,10 @@ export function useWidgetSync(
 
     if (dynamicAppIcon) {
       const activeMood = profile === 'work' ? workSnap.mood : personalSnap.mood;
-      pendingIconMoodRef.current = activeMood;
+      pendingIconRef.current = { mood: activeMood, profile };
       wasDynamicRef.current = true;
     } else if (wasDynamicRef.current) {
-      pendingIconMoodRef.current = 'happy';
+      pendingIconRef.current = { mood: 'happy', profile: 'personal' };
       wasDynamicRef.current = false;
     }
   }, [todos, loaded, widgetAdopted, lastInteractionAt, streakCount, profile, dynamicAppIcon]);

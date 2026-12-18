@@ -56,7 +56,7 @@ class ZentoStreakWidget : GlanceAppWidget() {
             val view = runCatching {
                 WidgetStore.viewFor(context, profile)
             }.getOrElse { WidgetStore.emptyView() }
-            StreakWidgetContent(view)
+            StreakWidgetContent(profile, view)
         }
     }
 }
@@ -75,7 +75,7 @@ private fun compactMoodLine(view: WidgetStore.ProfileView): String = when {
 }
 
 @Composable
-private fun StreakWidgetContent(v: WidgetStore.ProfileView) {
+private fun StreakWidgetContent(profile: String, v: WidgetStore.ProfileView) {
     val white = ColorProvider(Color.White)
     val mutedWhite = ColorProvider(Color(0xEEFFFFFF))
 
@@ -123,7 +123,7 @@ private fun StreakWidgetContent(v: WidgetStore.ProfileView) {
         }
 
         Image(
-            provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood)),
+            provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood, profile)),
             contentDescription = "Panda ${v.mood}",
             contentScale = ContentScale.Fit,
             modifier = GlanceModifier.size(108.dp),

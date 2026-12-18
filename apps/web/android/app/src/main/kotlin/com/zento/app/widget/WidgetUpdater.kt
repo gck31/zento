@@ -22,12 +22,12 @@ object WidgetUpdater {
     val ACTIVE_PROFILE = stringPreferencesKey("active_profile")
 
     fun moodDrawableRes(mood: String): Int = when (mood) {
-        "celebratory" -> R.drawable.ic_panda_celebratory
-        "happy" -> R.drawable.ic_panda_happy
-        "sad" -> R.drawable.ic_panda_sad
-        "scolding" -> R.drawable.ic_panda_scolding
-        "angry" -> R.drawable.ic_panda_angry
-        else -> R.drawable.ic_panda_idle
+        "celebratory" -> R.drawable.img_panda_celebratory
+        "happy" -> R.drawable.img_panda_happy
+        "sad" -> R.drawable.img_panda_sad
+        "scolding" -> R.drawable.img_panda_scolding
+        "angry" -> R.drawable.img_panda_angry
+        else -> R.drawable.img_panda_idle
     }
 
     fun moodGradientRes(mood: String): Int = when (mood) {

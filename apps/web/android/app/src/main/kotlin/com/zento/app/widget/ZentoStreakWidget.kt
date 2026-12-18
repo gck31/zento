@@ -22,6 +22,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -124,7 +125,8 @@ private fun StreakWidgetContent(v: WidgetStore.ProfileView) {
         Image(
             provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood)),
             contentDescription = "Panda ${v.mood}",
-            modifier = GlanceModifier.size(92.dp),
+            contentScale = ContentScale.Fit,
+            modifier = GlanceModifier.size(108.dp),
         )
     }
 }

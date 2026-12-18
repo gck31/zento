@@ -24,6 +24,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -116,7 +117,8 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                 Image(
                     provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood)),
                     contentDescription = "Panda ${v.mood}",
-                    modifier = GlanceModifier.size(40.dp),
+                    contentScale = ContentScale.Fit,
+                    modifier = GlanceModifier.size(44.dp),
                 )
                 Spacer(GlanceModifier.width(8.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
@@ -159,7 +161,8 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                 Image(
                     provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood)),
                     contentDescription = "Panda empty state",
-                    modifier = GlanceModifier.size(72.dp),
+                    contentScale = ContentScale.Fit,
+                    modifier = GlanceModifier.size(84.dp),
                 )
                 Spacer(GlanceModifier.height(4.dp))
                 Text(

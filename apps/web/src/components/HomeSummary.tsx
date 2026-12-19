@@ -9,6 +9,7 @@ import {
   Plus,
   TriangleAlert,
 } from 'lucide-react';
+import { isTaskOverdue } from '../db/prioritySort';
 import { PondRippleOverlay } from './PondRipple';
 import { usePondRipple } from '../hooks/usePondRipple';
 import type { TabId, TodoItem } from '../types/todo';
@@ -78,7 +79,7 @@ export function HomeSummary({
   const open = items.filter((t) => !t.completed);
   const openTodayCount = open.filter((t) => t.bucket === 'today').length;
   const snoozed = open.filter((t) => t.snoozeCount > 0).length;
-  const overdue = open.filter((t) => t.dueAt && new Date(t.dueAt).getTime() < now).length;
+  const overdue = open.filter((t) => isTaskOverdue(t, now)).length;
   const stats = [
     { label: 'Active', value: open.length, Icon: CheckCircle2 },
     { label: 'Snoozed', value: snoozed, Icon: AlarmClock },

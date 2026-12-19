@@ -1,4 +1,5 @@
 // apps/web/src/sync/syncMapper.ts
+import { normalizeDueWindow } from '../db/prioritySort';
 import type { TodoItem } from '../types/todo';
 
 export interface ServerTodo {
@@ -10,6 +11,7 @@ export interface ServerTodo {
   progress: number;
   category: string;
   due_at: string | null;
+  due_window?: string | null;
   recurrence: string;
   completed: number;
   snooze_count: number;
@@ -36,6 +38,7 @@ export function toServer(t: TodoItem): ServerTodo {
     progress: Math.max(0, Math.min(100, Math.round(t.progress ?? 0))),
     category: t.category,
     due_at: t.dueAt ?? null,
+    due_window: t.dueWindow ?? null,
     recurrence: t.recurrence ?? 'none',
     completed: t.completed ? 1 : 0,
     snooze_count: t.snoozeCount,
@@ -64,6 +67,7 @@ export function fromServer(s: ServerTodo): TodoItem {
     progress,
     category: s.category,
     dueAt: s.due_at ?? undefined,
+    dueWindow: normalizeDueWindow(s.due_window),
     recurrence:
       (['daily', 'weekdays', 'weekly', 'monthly'] as const).find((r) => r === s.recurrence) ?? 'none',
     completed: s.completed === 1,

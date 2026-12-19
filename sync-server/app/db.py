@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS todos (
   progress INTEGER NOT NULL DEFAULT 0,
   category TEXT NOT NULL DEFAULT '',
   due_at TEXT,
+  due_window TEXT,
   recurrence TEXT NOT NULL DEFAULT 'none',
   completed INTEGER NOT NULL DEFAULT 0,
   snooze_count INTEGER NOT NULL DEFAULT 0,
@@ -26,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_todos_updated ON todos(updated_at);
 """
 
 COLUMNS = [
-    "id", "profile", "bucket", "title", "notes", "progress", "category", "due_at", "recurrence",
+    "id", "profile", "bucket", "title", "notes", "progress", "category", "due_at", "due_window", "recurrence",
     "completed", "snooze_count", "created_at", "updated_at", "is_deleted",
 ]
 
@@ -37,6 +38,8 @@ def _ensure_columns(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE todos ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
     if "progress" not in existing:
         conn.execute("ALTER TABLE todos ADD COLUMN progress INTEGER NOT NULL DEFAULT 0")
+    if "due_window" not in existing:
+        conn.execute("ALTER TABLE todos ADD COLUMN due_window TEXT")
 
 
 def connect() -> sqlite3.Connection:

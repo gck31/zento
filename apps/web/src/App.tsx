@@ -5,6 +5,7 @@ import {
   LAST_WRAPUP_DATE_KEY, createTodoItem, db, getEffectiveStreak,
   localDateKey, setMeta, snoozeTodoItem, toggleTodoCompleted, updateTodoItem,
 } from './db/zentoDb';
+import { DEFAULT_DUE_WINDOW, partitionAndSortTasks } from './db/prioritySort';
 import { resolveDatePresetIso, resolveSnoozePresetIso, type SnoozePreset } from './db/recurrence';
 import { evaluateMascotState } from './mascot/mascotEngine';
 import { useBackUnwind } from './hooks/useBackUnwind';
@@ -56,6 +57,12 @@ export function App() {
   const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
   const [shatterEvent, setShatterEvent] = useState<ShatterEvent | null>(null);
   const [envelopePayload, setEnvelopePayload] = useState<EnvelopePayload | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -104,12 +111,15 @@ export function App() {
   useWidgetSync(todos, loaded, lastInteractionAt, streakCount, profile, adoptWidgetProfile, dynamicAppIcon);
 
   const mascot = useMemo(
-    () => evaluateMascotState({ profile, items: todos, lastInteractionAt, justCompleted }),
-    [profile, todos, lastInteractionAt, justCompleted],
+    () => evaluateMascotState({ profile, items: todos, lastInteractionAt, justCompleted, nowMs }),
+    [profile, todos, lastInteractionAt, justCompleted, nowMs],
   );
 
   const profileTodos = useMemo(() => todos.filter((t) => t.profile === profile), [todos, profile]);
-  const todayTodos = useMemo(() => profileTodos.filter((t) => t.bucket === 'today'), [profileTodos]);
+  const todayPartition = useMemo(
+    () => partitionAndSortTasks(profileTodos.filter((t) => t.bucket === 'today'), nowMs),
+    [profileTodos, nowMs],
+  );
   const accentColor = profile === 'work' ? '#7C3AED' : '#2D6A4F';
 
   const defaultBucket: TaskBucket =
@@ -122,13 +132,15 @@ export function App() {
 
   async function sealDraft(draft: ComposerDraft) {
     const defaultDue = draft.bucket === 'today' ? resolveDatePresetIso('today') : undefined;
+    const finalDueAt = draft.dueAt ?? defaultDue;
     const item = await createTodoItem({
       profile,
       bucket: draft.bucket,
       title: draft.title,
       notes: draft.notes || undefined,
       category: draft.category || undefined,
-      dueAt: draft.dueAt ?? defaultDue,
+      dueAt: finalDueAt,
+      dueWindow: finalDueAt ? draft.dueWindow : undefined,
       recurrence: draft.recurrence,
     });
     setQuickTitle('');
@@ -150,6 +162,7 @@ export function App() {
       title: clean,
       notes: '',
       dueAt: defaultBucket === 'today' ? resolveDatePresetIso('today') : undefined,
+      dueWindow: DEFAULT_DUE_WINDOW,
       recurrence: 'none',
       bucket: defaultBucket,
       category: '',
@@ -237,7 +250,10 @@ export function App() {
 
         {activeTab === 'today' && (
           <TaskList
-            items={todayTodos}
+            items={todayPartition.pending}
+            completedItems={todayPartition.completed}
+            showFocusRank
+            nowMs={nowMs}
             emptyLabel={`No ${profile} items for today yet. Capture one above or promote from Vault.`}
             onToggle={handleToggle}
             onSnooze={handleSnooze}

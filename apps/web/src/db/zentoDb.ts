@@ -1,6 +1,6 @@
 // apps/web/src/db/zentoDb.ts
 import Dexie, { type Table } from 'dexie';
-import type { AppMeta, ProfileId, RecurrenceRule, TaskBucket, TodoItem } from '../types/todo';
+import type { AppMeta, DueWindow, ProfileId, RecurrenceRule, TaskBucket, TodoItem } from '../types/todo';
 import { buildNextOccurrence } from './recurrence';
 import {
   STREAK_COUNT_KEY,
@@ -95,6 +95,7 @@ export async function createTodoItem(input: {
   progress?: number;
   category?: string;
   dueAt?: string;
+  dueWindow?: DueWindow;
   recurrence?: RecurrenceRule;
 }): Promise<TodoItem> {
   const ts = nowIso();
@@ -115,6 +116,7 @@ export async function createTodoItem(input: {
     progress,
     category: cleanCategory || (input.profile === 'work' ? 'Sprint' : 'Life'),
     dueAt: input.dueAt,
+    dueWindow: input.dueWindow ?? (input.dueAt ? 'night' : undefined),
     recurrence: input.recurrence ?? 'none',
     completed: false,
     snoozeCount: 0,
@@ -131,7 +133,7 @@ export async function createTodoItem(input: {
 export type TodoPatch = Partial<
   Pick<
     TodoItem,
-    'title' | 'notes' | 'progress' | 'profile' | 'bucket' | 'category' | 'dueAt' | 'recurrence' | 'completed' | 'snoozeCount'
+    'title' | 'notes' | 'progress' | 'profile' | 'bucket' | 'category' | 'dueAt' | 'dueWindow' | 'recurrence' | 'completed' | 'snoozeCount'
   >
 >;
 

@@ -82,7 +82,7 @@ class WidgetBridgePlugin : Plugin() {
             val isWork = profile == WidgetStore.WORK
             val targetAlias = when (mood) {
                 "celebratory" -> if (isWork) ALIAS_WORK_CELEBRATORY else ALIAS_CELEBRATORY
-                "sad" -> if (isWork) ALIAS_WORK_SAD else ALIAS_SAD
+                "sad", "devastated" -> if (isWork) ALIAS_WORK_SAD else ALIAS_SAD
                 "angry", "scolding" -> if (isWork) ALIAS_WORK_ANGRY else ALIAS_ANGRY
                 else -> if (isWork) ALIAS_WORK_DEFAULT else ALIAS_DEFAULT
             }

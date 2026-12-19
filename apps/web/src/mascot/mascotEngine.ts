@@ -1,4 +1,5 @@
 // apps/web/src/mascot/mascotEngine.ts
+import { classifyTaskDueState } from '../db/prioritySort.ts';
 import { countCompletedToday } from '../db/streakLogic.ts';
 import type { MascotMood, ProfileId, TodoItem } from '../types/todo';
 
@@ -43,9 +44,27 @@ export function evaluateMascotState(params: {
   const nowDate = new Date(now);
   const completedToday = countCompletedToday(active, nowDate);
 
-  const hasOverdue = open.some((t) => t.dueAt && new Date(t.dueAt).getTime() < now);
-  const maxSnoozes = open.reduce((max, t) => Math.max(max, t.snoozeCount), 0);
+  let hasPastDayOverdue = false;
+  let hasTodayPassedWindow = false;
+  let hasDueSoonWarning = false;
+  let hasActiveQuarter = false;
+  let hasLaterToday = false;
 
+  for (const t of open) {
+    const cls = classifyTaskDueState(t, now);
+    if (cls.phase === 'past_day') hasPastDayOverdue = true;
+    else if (cls.phase === 'today_passed') hasTodayPassedWindow = true;
+    else if (cls.phase === 'today_final_2h') hasDueSoonWarning = true;
+    else if (cls.phase === 'today_active') {
+      hasActiveQuarter = true;
+      if (cls.inFinalDayHours) hasDueSoonWarning = true;
+    } else if (cls.phase === 'today_later') {
+      hasLaterToday = true;
+      if (cls.inFinalDayHours) hasDueSoonWarning = true;
+    }
+  }
+
+  const maxSnoozes = open.reduce((max, t) => Math.max(max, t.snoozeCount), 0);
   const idleHours = lastInteractionAt
     ? (now - new Date(lastInteractionAt).getTime()) / (1000 * 60 * 60)
     : 0;
@@ -64,14 +83,28 @@ export function evaluateMascotState(params: {
     };
   }
 
-  if (hasOverdue) {
+  if (hasPastDayOverdue) {
     return {
-      mood: 'angry',
-      headline: 'A deadline slipped past us.',
+      mood: 'devastated',
+      headline: 'Missed a deadline from an earlier day.',
       subline:
         profile === 'work'
-          ? 'Purple aura activated—triage the overdue item before it snowballs.'
-          : 'Even calm forests get a storm cloud when deadlines pass.',
+          ? 'Reset the board—clear or reschedule past-day work first.'
+          : 'Take a breath, then clear or re-plan what slipped.',
+      outfitLabel: theme.outfitLabel,
+      accentHex: '#BE123C',
+      secondaryHex: theme.secondary,
+    };
+  }
+
+  if (hasTodayPassedWindow) {
+    return {
+      mood: 'angry',
+      headline: 'A time window slipped past today.',
+      subline:
+        profile === 'work'
+          ? 'Purple aura activated—triage the overdue window before it snowballs.'
+          : 'Even calm forests get a storm cloud when a quarter passes.',
       outfitLabel: theme.outfitLabel,
       accentHex: '#E11D48',
       secondaryHex: theme.secondary,
@@ -89,10 +122,13 @@ export function evaluateMascotState(params: {
     };
   }
 
-  if (idleHours >= 6 && open.length > 0) {
+  if (hasDueSoonWarning || (idleHours >= 6 && open.length > 0)) {
+    const headline = hasDueSoonWarning
+      ? 'Clock is winding down on today.'
+      : `${Math.floor(idleHours)}h of radio silence...`;
     return {
       mood: 'sad',
-      headline: `${Math.floor(idleHours)}h of radio silence...`,
+      headline,
       subline: `${open.length} ${theme.label.toLowerCase()} ${open.length === 1 ? 'task is' : 'tasks are'} waiting for you.`,
       outfitLabel: theme.outfitLabel,
       accentHex: profile === 'work' ? '#6366F1' : theme.secondary,
@@ -108,6 +144,33 @@ export function evaluateMascotState(params: {
         profile === 'work'
           ? 'Sharp pace—keep that executive rhythm going.'
           : 'Breezy sky energy—one smooth step at a time.',
+      outfitLabel: theme.outfitLabel,
+      accentHex: theme.primary,
+      secondaryHex: theme.secondary,
+    };
+  }
+
+  if (hasActiveQuarter || maxSnoozes >= 1) {
+    return {
+      mood: 'observative',
+      headline: hasActiveQuarter
+        ? 'Active quarter in focus.'
+        : `Watching ${open.length} ${theme.label.toLowerCase()} ${open.length === 1 ? 'item' : 'items'}.`,
+      subline: 'Staying sharp—knock out your top focus rank next.',
+      outfitLabel: theme.outfitLabel,
+      accentHex: theme.primary,
+      secondaryHex: theme.secondary,
+    };
+  }
+
+  if (hasLaterToday) {
+    return {
+      mood: 'supportive',
+      headline: 'Plenty of runway left today.',
+      subline:
+        profile === 'work'
+          ? 'Board is paced cleanly—start with focus 01 when ready.'
+          : 'Easy rhythm ahead. Your day-quarters have your back.',
       outfitLabel: theme.outfitLabel,
       accentHex: theme.primary,
       secondaryHex: theme.secondary,

@@ -10,17 +10,17 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.currentState
-import androidx.glance.state.GlanceStateDefinition
-import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -33,6 +33,8 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -60,6 +62,14 @@ private val WORK_BOARD = BoardPalette(
     btnText = Color.White,
     label = "Work",
 )
+
+private fun formatWindowTag(raw: String?): String? = when (raw) {
+    "morning" -> "Morning"
+    "afternoon" -> "Afternoon"
+    "evening" -> "Evening"
+    "night" -> "Tonight"
+    else -> null
+}
 
 class ZentoGlanceWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -91,12 +101,13 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
     val muted = ColorProvider(Color(0xB8FFFFFF))
     val other = if (profile == WidgetStore.WORK) "Personal" else "Work"
     val moodColor = when (v.mood) {
+        "devastated" -> ColorProvider(Color(0xFFFB7185))
         "angry", "scolding" -> ColorProvider(Color(0xFFFBBF24))
         "celebratory" -> ColorProvider(Color(0xFF34D399))
         else -> ColorProvider(p.accent)
     }
 
-    // Root Column has NO clickable() so child ActionCallback buttons are never intercepted.
+    // Root Column has NO clickable() so child ActionCallback buttons and LazyColumn scroll are never intercepted.
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -188,83 +199,98 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                 )
             }
         } else {
-            v.tasks.take(3).forEach { task ->
-                Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .background(ImageProvider(R.drawable.bg_board_row))
-                        .cornerRadius(14.dp)
-                        .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+            LazyColumn(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .defaultWeight(),
+            ) {
+                items(v.tasks.take(WidgetStore.MAX_WIDGET_TASKS)) { task ->
+                    val metaParts = buildList {
+                        formatWindowTag(task.dueWindow)?.let { add(it) }
+                        if (task.snoozeCount > 0) add("Snoozed ${task.snoozeCount}x")
+                    }
                     Column(
                         modifier = GlanceModifier
-                            .defaultWeight()
-                            .padding(end = 6.dp)
-                            .clickable(actionStartActivity<MainActivity>()),
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp),
                     ) {
-                        Text(
-                            text = task.title,
-                            maxLines = 1,
-                            style = TextStyle(color = white, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                        )
-                        if (task.snoozeCount > 0) {
-                            Text(
-                                text = "Snoozed ${task.snoozeCount}x",
-                                maxLines = 1,
-                                style = TextStyle(color = muted, fontSize = 10.sp),
-                            )
+                        Row(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .background(ImageProvider(R.drawable.bg_board_row))
+                                .cornerRadius(14.dp)
+                                .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = GlanceModifier
+                                    .defaultWeight()
+                                    .padding(end = 6.dp)
+                                    .clickable(actionStartActivity<MainActivity>()),
+                            ) {
+                                Text(
+                                    text = task.title,
+                                    maxLines = 1,
+                                    style = TextStyle(color = white, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                                )
+                                if (metaParts.isNotEmpty()) {
+                                    Text(
+                                        text = metaParts.joinToString(" · "),
+                                        maxLines = 1,
+                                        style = TextStyle(color = muted, fontSize = 10.sp),
+                                    )
+                                }
+                            }
+                            if (task.id.isNotBlank()) {
+                                Text(
+                                    text = "✓",
+                                    style = TextStyle(
+                                        color = ColorProvider(Color(0xFF34D399)),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    modifier = GlanceModifier
+                                        .height(40.dp)
+                                        .background(ColorProvider(Color(0x2834D399)))
+                                        .cornerRadius(11.dp)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                        .clickable(
+                                            actionRunCallback<CompleteTaskAction>(
+                                                actionParametersOf(WidgetActionParams.TASK_ID to task.id),
+                                            ),
+                                        ),
+                                )
+                                Spacer(GlanceModifier.width(4.dp))
+                                Text(
+                                    text = "+1d",
+                                    style = TextStyle(
+                                        color = ColorProvider(Color(0xFFFBBF24)),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    modifier = GlanceModifier
+                                        .height(40.dp)
+                                        .background(ColorProvider(Color(0x28FBBF24)))
+                                        .cornerRadius(11.dp)
+                                        .padding(horizontal = 10.dp, vertical = 11.dp)
+                                        .clickable(
+                                            actionRunCallback<SnoozeTaskAction>(
+                                                actionParametersOf(WidgetActionParams.TASK_ID to task.id),
+                                            ),
+                                        ),
+                                )
+                            }
                         }
                     }
-                    if (task.id.isNotBlank()) {
-                        Text(
-                            text = "✓",
-                            style = TextStyle(
-                                color = ColorProvider(Color(0xFF34D399)),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            modifier = GlanceModifier
-                                .height(40.dp)
-                                .background(ColorProvider(Color(0x2834D399)))
-                                .cornerRadius(11.dp)
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                                .clickable(
-                                    actionRunCallback<CompleteTaskAction>(
-                                        actionParametersOf(WidgetActionParams.TASK_ID to task.id),
-                                    ),
-                                ),
-                        )
-                        Spacer(GlanceModifier.width(4.dp))
-                        Text(
-                            text = "+1d",
-                            style = TextStyle(
-                                color = ColorProvider(Color(0xFFFBBF24)),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            modifier = GlanceModifier
-                                .height(40.dp)
-                                .background(ColorProvider(Color(0x28FBBF24)))
-                                .cornerRadius(11.dp)
-                                .padding(horizontal = 10.dp, vertical = 11.dp)
-                                .clickable(
-                                    actionRunCallback<SnoozeTaskAction>(
-                                        actionParametersOf(WidgetActionParams.TASK_ID to task.id),
-                                    ),
-                                ),
-                        )
-                    }
                 }
-                Spacer(GlanceModifier.height(6.dp))
             }
 
             Box(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .defaultWeight()
+                    .padding(top = 2.dp)
                     .clickable(actionStartActivity<MainActivity>()),
-                contentAlignment = Alignment.BottomStart,
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
                     text = "${v.active} active · ${v.snoozed} snoozed · ${v.overdue} overdue",

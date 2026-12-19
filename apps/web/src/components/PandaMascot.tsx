@@ -18,9 +18,25 @@ const MOOD_MOTION: Record<
   celebratory: { animate: { y: [0, -7, 0], rotate: [0, -2.5, 2.5, 0] }, duration: 1.45 },
   happy: { animate: { y: [0, -4, 0] }, duration: 2.8 },
   idle: { animate: { y: [0, -3.2, 0] }, duration: 3.4 },
+  supportive: { animate: { y: [0, -3.5, 0] }, duration: 3.1 },
+  observative: { animate: { rotate: [0, -1.2, 1.2, 0] }, duration: 3.6 },
   sad: { animate: { y: [0, 2, 0] }, duration: 3.8 },
   scolding: { animate: { rotate: [0, -1.8, 1.8, 0] }, duration: 2.2 },
   angry: { animate: { x: [0, -2.5, 2.5, -1.5, 1.5, 0] }, duration: 0.65 },
+  devastated: { animate: { y: [0, 3, 0], rotate: [0, -1.5, 1.5, 0] }, duration: 2.8 },
+};
+
+// Safe WebP fallback mapping until dedicated art is sliced for the 3 new moods.
+const MOOD_ASSET_MAP: Record<MascotMood, string> = {
+  celebratory: 'celebratory',
+  happy: 'happy',
+  idle: 'idle',
+  supportive: 'idle',
+  observative: 'idle',
+  sad: 'sad',
+  scolding: 'scolding',
+  angry: 'angry',
+  devastated: 'sad',
 };
 
 export function PandaMascot({ state, profile, onPoke, size = 'lg' }: PandaMascotProps) {
@@ -39,9 +55,9 @@ export function PandaMascot({ state, profile, onPoke, size = 'lg' }: PandaMascot
   const { mood } = state;
   const assetPrefix = profile === 'work' ? 'zen-work' : 'zen';
 
-  const auraPrimary = mood === 'angry' ? '#F59E0B' : theme.primary;
+  const auraPrimary = mood === 'angry' || mood === 'devastated' ? '#F59E0B' : theme.primary;
   const auraSecondary =
-    profile === 'work' ? '#090B10' : mood === 'angry' ? '#E11D48' : theme.secondary;
+    profile === 'work' ? '#090B10' : mood === 'angry' || mood === 'devastated' ? '#E11D48' : theme.secondary;
   const rimFilter =
     profile === 'work'
       ? 'drop-shadow(0 0 8px rgba(124, 58, 237, 0.45)) drop-shadow(0 3px 8px rgba(9, 11, 16, 0.45))'
@@ -86,12 +102,12 @@ export function PandaMascot({ state, profile, onPoke, size = 'lg' }: PandaMascot
           background: `radial-gradient(circle at 48% 46%, ${auraPrimary}55 0%, ${auraSecondary}26 56%, transparent 74%)`,
         }}
         animate={
-          !prefersReduced && (mood === 'angry' || mood === 'celebratory')
+          !prefersReduced && (mood === 'angry' || mood === 'devastated' || mood === 'celebratory')
             ? { scale: [0.95, 1.08, 0.95], opacity: [0.72, 1, 0.72] }
             : { scale: 1, opacity: 0.85 }
         }
         transition={
-          !prefersReduced && (mood === 'angry' || mood === 'celebratory')
+          !prefersReduced && (mood === 'angry' || mood === 'devastated' || mood === 'celebratory')
             ? { repeat: Infinity, duration: 1.6, ease: 'easeInOut' }
             : { duration: 0.25 }
         }
@@ -117,7 +133,7 @@ export function PandaMascot({ state, profile, onPoke, size = 'lg' }: PandaMascot
         <AnimatePresence mode="wait">
           <motion.img
             key={`${profile}-${mood}`}
-            src={`/mascot/${assetPrefix}-${mood}.webp`}
+            src={`/mascot/${assetPrefix}-${MOOD_ASSET_MAP[mood]}.webp`}
             alt={`Zen the Panda (${profile} ${mood})`}
             width={dim}
             height={dim}

@@ -11,12 +11,14 @@ import {
   toDateInputValue,
   type DuePreset,
 } from '../db/recurrence';
-import type { ProfileId, RecurrenceRule, TaskBucket } from '../types/todo';
+import { DEFAULT_DUE_WINDOW, DUE_WINDOW_OPTIONS, formatDueWindowLabel } from '../db/prioritySort';
+import type { DueWindow, ProfileId, RecurrenceRule, TaskBucket } from '../types/todo';
 
 export interface ComposerDraft {
   title: string;
   notes: string;
   dueAt: string | undefined;
+  dueWindow: DueWindow;
   recurrence: RecurrenceRule;
   bucket: TaskBucket;
   category: string;
@@ -68,6 +70,7 @@ function TaskComposerSheetBody({
   const [dueAt, setDueAt] = useState<string | undefined>(
     defaultBucket === 'today' ? resolveDatePresetIso('today') : undefined,
   );
+  const [dueWindow, setDueWindow] = useState<DueWindow>(DEFAULT_DUE_WINDOW);
   const [recurrence, setRecurrence] = useState<RecurrenceRule>('none');
   const [bucket, setBucket] = useState<TaskBucket>(defaultBucket);
   const [category, setCategory] = useState('');
@@ -104,7 +107,7 @@ function TaskComposerSheetBody({
     if (!clean || saving) return;
     setSaving(true);
     try {
-      await onSeal({ title: clean, notes, dueAt, recurrence, bucket, category });
+      await onSeal({ title: clean, notes, dueAt, dueWindow, recurrence, bucket, category });
       onClose();
     } finally {
       setSaving(false);
@@ -114,7 +117,9 @@ function TaskComposerSheetBody({
   const dateVal = toDateInputValue(dueAt);
   const categoryPresets = profile === 'work' ? ['Sprint', 'Meeting', 'Review'] : ['Life', 'Health', 'Errand'];
   const bucketLabel = bucket === 'goal' ? 'Goal' : bucket === 'inbox' ? 'Ideas' : 'Today';
-  const dueLabel = dueAt ? new Date(dueAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Due';
+  const dueLabel = dueAt
+    ? `${new Date(dueAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${formatDueWindowLabel(dueWindow)}`
+    : 'Due';
   const repeatLabel = formatRecurrenceLabel(recurrence) || 'Repeat';
   const tagLabel = category.trim() || 'Tag';
 
@@ -233,37 +238,59 @@ function TaskComposerSheetBody({
 
           {/* Single active compact picker */}
           {activePicker === 'due' && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-current/10 p-2.5">
-              {DUE_CHIPS.map((c) => {
-                const presetIso = resolveDatePresetIso(c.id);
-                const match = dateVal !== '' && dateVal === toDateInputValue(presetIso);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setDueAt(match ? undefined : presetIso)}
-                    className={chipCls(match)}
-                    style={match ? { backgroundColor: accent } : undefined}
-                  >
-                    {c.label}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setDueAt(undefined)}
-                className={chipCls(!dueAt)}
-                style={!dueAt ? { backgroundColor: accent } : undefined}
-              >
-                None
-              </button>
-              <input
-                type="date"
-                aria-label="Custom due date"
-                value={dateVal}
-                onChange={(e) => setDueAt(fromDateInputValue(e.target.value))}
-                className="tabular-nums min-h-[40px] rounded-xl border border-current/15 bg-transparent px-2 text-xs [color-scheme:light] focus:outline-none dark:[color-scheme:dark]"
-              />
+            <div className="space-y-2 rounded-2xl border border-current/10 p-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DUE_CHIPS.map((c) => {
+                  const presetIso = resolveDatePresetIso(c.id);
+                  const match = dateVal !== '' && dateVal === toDateInputValue(presetIso);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setDueAt(match ? undefined : presetIso)}
+                      className={chipCls(match)}
+                      style={match ? { backgroundColor: accent } : undefined}
+                    >
+                      {c.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setDueAt(undefined)}
+                  className={chipCls(!dueAt)}
+                  style={!dueAt ? { backgroundColor: accent } : undefined}
+                >
+                  None
+                </button>
+                <input
+                  type="date"
+                  aria-label="Custom due date"
+                  value={dateVal}
+                  onChange={(e) => setDueAt(fromDateInputValue(e.target.value))}
+                  className="tabular-nums min-h-[40px] rounded-xl border border-current/15 bg-transparent px-2 text-xs [color-scheme:light] focus:outline-none dark:[color-scheme:dark]"
+                />
+              </div>
+              <div className="space-y-1 border-t border-current/10 pt-2">
+                <span className="text-[11px] font-medium opacity-70">Time of Day</span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {DUE_WINDOW_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={dueWindow === opt.value}
+                      onClick={() => {
+                        setDueWindow(opt.value);
+                        if (!dueAt) setDueAt(resolveDatePresetIso('today'));
+                      }}
+                      className={`${chipCls(dueWindow === opt.value)} px-1 text-center`}
+                      style={dueWindow === opt.value ? { backgroundColor: accent } : undefined}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

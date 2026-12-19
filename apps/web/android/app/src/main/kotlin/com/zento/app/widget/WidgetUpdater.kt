@@ -26,9 +26,10 @@ object WidgetUpdater {
         return when (mood) {
             "celebratory" -> if (isWork) R.drawable.img_panda_work_celebratory else R.drawable.img_panda_celebratory
             "happy" -> if (isWork) R.drawable.img_panda_work_happy else R.drawable.img_panda_happy
-            "sad" -> if (isWork) R.drawable.img_panda_work_sad else R.drawable.img_panda_sad
+            "sad", "devastated" -> if (isWork) R.drawable.img_panda_work_sad else R.drawable.img_panda_sad
             "scolding" -> if (isWork) R.drawable.img_panda_work_scolding else R.drawable.img_panda_scolding
             "angry" -> if (isWork) R.drawable.img_panda_work_angry else R.drawable.img_panda_angry
+            // supportive, observative, idle -> safe idle fallback until dedicated art is sliced.
             else -> if (isWork) R.drawable.img_panda_work_idle else R.drawable.img_panda_idle
         }
     }
@@ -36,7 +37,7 @@ object WidgetUpdater {
     fun moodGradientRes(mood: String): Int = when (mood) {
         "celebratory" -> R.drawable.bg_widget_mood_celebratory
         "happy" -> R.drawable.bg_widget_mood_happy
-        "sad" -> R.drawable.bg_widget_mood_sad
+        "sad", "devastated" -> R.drawable.bg_widget_mood_sad
         "scolding" -> R.drawable.bg_widget_mood_scolding
         "angry" -> R.drawable.bg_widget_mood_angry
         else -> R.drawable.bg_widget_mood_idle

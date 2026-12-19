@@ -10,7 +10,8 @@ import {
   toDateInputValue,
   type DuePreset,
 } from '../db/recurrence';
-import type { ProfileId, RecurrenceRule, TaskBucket, TodoItem } from '../types/todo';
+import { DEFAULT_DUE_WINDOW, DUE_WINDOW_OPTIONS } from '../db/prioritySort';
+import type { DueWindow, ProfileId, RecurrenceRule, TaskBucket, TodoItem } from '../types/todo';
 import type { TodoPatch } from '../db/zentoDb';
 
 interface Props {
@@ -58,6 +59,7 @@ function TaskEditSheetBody({
   const [bucket, setBucket] = useState<TaskBucket>(task.bucket);
   const [category, setCategory] = useState(task.category);
   const [dueAt, setDueAt] = useState<string | undefined>(task.dueAt);
+  const [dueWindow, setDueWindow] = useState<DueWindow>(task.dueWindow ?? DEFAULT_DUE_WINDOW);
   const [recurrence, setRecurrence] = useState<RecurrenceRule>(task.recurrence ?? 'none');
   const [saving, setSaving] = useState(false);
 
@@ -97,6 +99,7 @@ function TaskEditSheetBody({
         bucket,
         category,
         dueAt,
+        dueWindow: dueAt ? dueWindow : undefined,
         recurrence,
       });
       onClose();
@@ -141,7 +144,9 @@ function TaskEditSheetBody({
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold">Edit Item</h2>
-            <p className="tabular-nums text-[11px] opacity-70">Snoozed {task.snoozeCount}x</p>
+            {task.snoozeCount > 0 && (
+              <p className="tabular-nums text-[11px] opacity-70">Snoozed {task.snoozeCount}x</p>
+            )}
           </div>
           <button
             type="button"
@@ -278,6 +283,26 @@ function TaskEditSheetBody({
                 onChange={(e) => setDueAt(fromDateInputValue(e.target.value))}
                 className="tabular-nums min-h-[40px] rounded-xl border border-current/15 bg-transparent px-2 text-xs [color-scheme:light] focus:outline-none dark:[color-scheme:dark]"
               />
+            </div>
+            <div className="pt-1">
+              <span className="text-[11px] opacity-70">Time of Day</span>
+              <div className="mt-1 grid grid-cols-4 gap-1.5">
+                {DUE_WINDOW_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={dueWindow === opt.value}
+                    onClick={() => {
+                      setDueWindow(opt.value);
+                      if (!dueAt) setDueAt(resolveDatePresetIso('today'));
+                    }}
+                    className={`${pillCls(dueWindow === opt.value)} px-1 text-center`}
+                    style={dueWindow === opt.value ? { backgroundColor: accent } : undefined}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 // apps/web/src/components/ScheduleView.tsx
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Repeat } from 'lucide-react';
+import { classifyTaskDueState, partitionAndSortTasks } from '../db/prioritySort';
 import type { SnoozePreset } from '../db/recurrence';
 import type { ProfileId, TodoItem } from '../types/todo';
 import { TaskList } from './TaskList';
@@ -22,18 +23,7 @@ interface TimelineGroup {
   items: TodoItem[];
 }
 
-function startOfLocalDay(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-function groupTimeline(items: TodoItem[], nowMs: number): TimelineGroup[] {
-  const nowDate = new Date(nowMs);
-  const todayStart = startOfLocalDay(nowDate);
-  const dayMs = 24 * 3600 * 1000;
-  const tomorrowStart = todayStart + dayMs;
-  const dayAfterStart = todayStart + 2 * dayMs;
-  const weekEnd = todayStart + 8 * dayMs;
-
+function groupTimeline(pending: TodoItem[], nowMs: number): TimelineGroup[] {
   const buckets: Record<'overdue' | 'today' | 'tomorrow' | 'week' | 'upcoming' | 'unscheduled', TodoItem[]> = {
     overdue: [],
     today: [],
@@ -43,33 +33,20 @@ function groupTimeline(items: TodoItem[], nowMs: number): TimelineGroup[] {
     unscheduled: [],
   };
 
-  const sorted = [...items].sort((a, b) => {
-    if (!a.dueAt && !b.dueAt) return a.createdAt.localeCompare(b.createdAt);
-    if (!a.dueAt) return 1;
-    if (!b.dueAt) return -1;
-    return new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime();
-  });
-
-  for (const item of sorted) {
-    if (!item.dueAt) {
-      buckets.unscheduled.push(item);
-      continue;
-    }
-    const dueMs = new Date(item.dueAt).getTime();
-    if (Number.isNaN(dueMs)) {
-      buckets.unscheduled.push(item);
-      continue;
-    }
-    if (!item.completed && dueMs < nowMs) {
+  for (const item of pending) {
+    const { phase } = classifyTaskDueState(item, nowMs);
+    if (phase === 'past_day' || phase === 'today_passed') {
       buckets.overdue.push(item);
-    } else if (dueMs < tomorrowStart) {
+    } else if (phase === 'today_final_2h' || phase === 'today_active' || phase === 'today_later') {
       buckets.today.push(item);
-    } else if (dueMs < dayAfterStart) {
+    } else if (phase === 'tomorrow') {
       buckets.tomorrow.push(item);
-    } else if (dueMs < weekEnd) {
+    } else if (phase === 'this_week') {
       buckets.week.push(item);
-    } else {
+    } else if (phase === 'upcoming') {
       buckets.upcoming.push(item);
+    } else {
+      buckets.unscheduled.push(item);
     }
   }
 
@@ -92,11 +69,15 @@ export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdi
     return () => window.clearInterval(id);
   }, []);
 
-  const activeItems = useMemo(() => items.filter((t) => !t.completed), [items]);
-  const groups = useMemo(() => groupTimeline(activeItems, nowMs), [activeItems, nowMs]);
-  const recurringItems = useMemo(
-    () => activeItems.filter((t) => t.recurrence && t.recurrence !== 'none'),
-    [activeItems],
+  const { pending, completed } = useMemo(() => partitionAndSortTasks(items, nowMs), [items, nowMs]);
+  const groups = useMemo(() => groupTimeline(pending, nowMs), [pending, nowMs]);
+  const recurringPending = useMemo(
+    () => pending.filter((t) => t.recurrence && t.recurrence !== 'none'),
+    [pending],
+  );
+  const recurringCompleted = useMemo(
+    () => completed.filter((t) => t.recurrence && t.recurrence !== 'none'),
+    [completed],
   );
 
   const chipCls = (active: boolean) =>
@@ -116,7 +97,7 @@ export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdi
         >
           <CalendarDays className="h-3.5 w-3.5" />
           <span>Timeline</span>
-          <span className="tabular-nums opacity-85">({activeItems.length})</span>
+          <span className="tabular-nums opacity-85">({pending.length})</span>
         </button>
         <button
           type="button"
@@ -127,12 +108,12 @@ export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdi
         >
           <Repeat className="h-3.5 w-3.5" />
           <span>Recurring</span>
-          <span className="tabular-nums opacity-85">({recurringItems.length})</span>
+          <span className="tabular-nums opacity-85">({recurringPending.length})</span>
         </button>
       </div>
 
       {filter === 'timeline' ? (
-        groups.length === 0 ? (
+        groups.length === 0 && completed.length === 0 ? (
           <div className="zento-card p-6 text-center text-sm opacity-75">
             All clear on your {profile} timeline. Add a task in Today or Vault to schedule it.
           </div>
@@ -152,19 +133,34 @@ export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdi
                 </div>
                 <TaskList
                   items={group.items}
+                  showFocusRank={group.key === 'overdue' || group.key === 'today'}
                   emptyLabel=""
+                  nowMs={nowMs}
                   onToggle={onToggle}
                   onSnooze={onSnooze}
                   onEdit={onEdit}
                 />
               </div>
             ))}
+            {completed.length > 0 && (
+              <TaskList
+                items={[]}
+                completedItems={completed}
+                emptyLabel=""
+                nowMs={nowMs}
+                onToggle={onToggle}
+                onSnooze={onSnooze}
+                onEdit={onEdit}
+              />
+            )}
           </div>
         )
       ) : (
         <TaskList
-          items={recurringItems}
+          items={recurringPending}
+          completedItems={recurringCompleted}
           emptyLabel={`No active recurring ${profile} reminders yet. Pick Daily, Weekdays, Weekly, or Monthly when adding a task.`}
+          nowMs={nowMs}
           onToggle={onToggle}
           onSnooze={onSnooze}
           onEdit={onEdit}

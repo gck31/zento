@@ -16,6 +16,7 @@ class TodoRow(BaseModel):
     progress: int = 0
     category: str = ""
     due_at: Optional[str] = None
+    due_window: Optional[str] = None
     recurrence: str = "none"
     completed: int = 0
     snooze_count: int = 0
@@ -29,11 +30,16 @@ class SyncRequest(BaseModel):
     since: Optional[str] = None
 
 
+VALID_DUE_WINDOWS = {"morning", "afternoon", "evening", "night"}
+
+
 def _row_value(it: TodoRow, col: str):
     if col == "notes":
         return it.notes or ""
     if col == "progress":
         return max(0, min(100, int(it.progress or 0)))
+    if col == "due_window":
+        return it.due_window if it.due_window in VALID_DUE_WINDOWS else None
     return getattr(it, col)
 
 

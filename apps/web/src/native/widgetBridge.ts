@@ -1,11 +1,12 @@
 // apps/web/src/native/widgetBridge.ts
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import type { MascotMood, ProfileId } from '../types/todo';
+import type { DueWindow, MascotMood, ProfileId } from '../types/todo';
 
 export interface WidgetTaskItem {
   id: string;
   title: string;
   dueAt?: string;
+  dueWindow?: DueWindow;
   snoozeCount: number;
 }
 

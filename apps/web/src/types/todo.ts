@@ -3,13 +3,17 @@ export type ProfileId = 'personal' | 'work';
 export type TabId = 'today' | 'vault' | 'home' | 'schedule' | 'sync';
 export type TaskBucket = 'today' | 'inbox' | 'goal';
 export type RecurrenceRule = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+export type DueWindow = 'morning' | 'afternoon' | 'evening' | 'night';
 export type MascotMood =
   | 'celebratory'
   | 'happy'
   | 'idle'
+  | 'supportive'
+  | 'observative'
   | 'sad'
   | 'scolding'
-  | 'angry';
+  | 'angry'
+  | 'devastated';
 
 export interface TodoItem {
   id: string;
@@ -20,6 +24,7 @@ export interface TodoItem {
   progress?: number;
   category: string;
   dueAt?: string;
+  dueWindow?: DueWindow;
   recurrence?: RecurrenceRule;
   completed: boolean;
   completedAt?: string;

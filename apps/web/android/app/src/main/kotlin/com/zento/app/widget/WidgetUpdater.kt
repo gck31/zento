@@ -26,10 +26,12 @@ object WidgetUpdater {
         return when (mood) {
             "celebratory" -> if (isWork) R.drawable.img_panda_work_celebratory else R.drawable.img_panda_celebratory
             "happy" -> if (isWork) R.drawable.img_panda_work_happy else R.drawable.img_panda_happy
-            "sad", "devastated" -> if (isWork) R.drawable.img_panda_work_sad else R.drawable.img_panda_sad
+            "supportive" -> if (isWork) R.drawable.img_panda_work_supportive else R.drawable.img_panda_supportive
+            "observative" -> if (isWork) R.drawable.img_panda_work_observative else R.drawable.img_panda_observative
+            "sad" -> if (isWork) R.drawable.img_panda_work_sad else R.drawable.img_panda_sad
             "scolding" -> if (isWork) R.drawable.img_panda_work_scolding else R.drawable.img_panda_scolding
             "angry" -> if (isWork) R.drawable.img_panda_work_angry else R.drawable.img_panda_angry
-            // supportive, observative, idle -> safe idle fallback until dedicated art is sliced.
+            "devastated" -> if (isWork) R.drawable.img_panda_work_devastated else R.drawable.img_panda_devastated
             else -> if (isWork) R.drawable.img_panda_work_idle else R.drawable.img_panda_idle
         }
     }

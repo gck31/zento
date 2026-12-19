@@ -226,7 +226,9 @@ test('Glance widget uses LazyColumn with 25-task cap and safe fallback drawables
   assert.match(storeSrc, /"devastated"/);
 
   const updaterSrc = fs.readFileSync(path.join(WIDGET_DIR, 'WidgetUpdater.kt'), 'utf8');
-  assert.match(updaterSrc, /"sad",\s*"devastated"/);
+  assert.match(updaterSrc, /img_panda_supportive/);
+  assert.match(updaterSrc, /img_panda_observative/);
+  assert.match(updaterSrc, /img_panda_devastated/);
   assert.match(updaterSrc, /img_panda_idle/);
   assert.match(updaterSrc, /img_panda_sad/);
 

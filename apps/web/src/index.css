@@ -3,43 +3,49 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Editorial Alabaster Light Surface System */
   --surface-bg: #F6F7F9;
-  --surface-card: rgba(255, 255, 255, 0.82);
-  --surface-glass: rgba(255, 255, 255, 0.72);
-  --text-primary: #111827;
-  --text-muted: #4B5563;
-  --border-hairline: rgba(17, 24, 39, 0.12);
-  --specular-top: rgba(255, 255, 255, 0.65);
-  --surface-shadow: 0 6px 24px rgba(17, 24, 39, 0.05);
+  --surface-card: #FFFFFF;
+  --surface-folder-tab: #ECEFF3;
+  --surface-folder-recessed: #EEF1F5;
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --text-primary: #0F172A;
+  --text-muted: #475569;
+  --border-hairline: rgba(15, 23, 42, 0.08);
+  --specular-top: rgba(255, 255, 255, 0.85);
+  --surface-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
 
   /* Personal: Forest Calm Green / Sky Peaceful Blue */
   --profile-primary: #2D6A4F;
   --profile-secondary: #38BDF8;
   --profile-accent-text: #2D6A4F;
-  --profile-glow: rgba(45, 106, 79, 0.24);
+  --profile-glow: rgba(45, 106, 79, 0.22);
 
-  --panda-rim: rgba(24, 24, 27, 0.12);
-  --panda-outline: #18181B;
+  --panda-rim: rgba(15, 23, 42, 0.12);
+  --panda-outline: #0F172A;
   --panda-work-rim: #7C3AED;
   --panda-glow: none;
 }
 
 html.dark {
-  --surface-bg: #0D0D0F;
-  --surface-card: rgba(17, 17, 20, 0.84);
-  --surface-glass: rgba(22, 22, 28, 0.78);
-  --text-primary: #F9FAFB;
-  --text-muted: #9CA3AF;
-  --border-hairline: rgba(255, 255, 255, 0.1);
-  --specular-top: rgba(255, 255, 255, 0.14);
-  --surface-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  /* Refined Obsidian Dark Surface System */
+  --surface-bg: #090B10;
+  --surface-card: #12151E;
+  --surface-folder-tab: #0D1017;
+  --surface-folder-recessed: #0E1118;
+  --surface-glass: rgba(18, 21, 30, 0.92);
+  --text-primary: #F8FAFC;
+  --text-muted: #94A3B8;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --specular-top: rgba(255, 255, 255, 0.06);
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
 
   --profile-accent-text: #34D399;
 
   --panda-rim: rgba(226, 232, 240, 0.75);
   --panda-outline: #E2E8F0;
   --panda-work-rim: #A78BFA;
-  --panda-glow: drop-shadow(0 0 5px rgba(226, 232, 240, 0.35));
+  --panda-glow: drop-shadow(0 0 4px rgba(226, 232, 240, 0.28));
 }
 
 /* Work: Sophisticated Premium Purple / Cold Majestic Black */
@@ -47,20 +53,22 @@ html.dark {
   --profile-primary: #7C3AED;
   --profile-secondary: #090B10;
   --profile-accent-text: #7C3AED;
-  --profile-glow: rgba(124, 58, 237, 0.28);
+  --profile-glow: rgba(124, 58, 237, 0.26);
 }
 
 html.dark[data-profile="work"] {
   --surface-bg: #090B10;
-  --surface-card: rgba(13, 15, 23, 0.86);
-  --surface-glass: rgba(15, 17, 26, 0.82);
+  --surface-card: #12151E;
+  --surface-folder-tab: #0D0F17;
+  --surface-folder-recessed: #0E1018;
+  --surface-glass: rgba(18, 21, 30, 0.94);
   --profile-accent-text: #A78BFA;
 }
 
 [data-profile="personal"] {
   --profile-primary: #2D6A4F;
   --profile-secondary: #38BDF8;
-  --profile-glow: rgba(45, 106, 79, 0.24);
+  --profile-glow: rgba(45, 106, 79, 0.22);
 }
 
 * {
@@ -82,10 +90,20 @@ body {
   color: var(--text-primary);
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @keyframes zento-pond-ripple {
@@ -114,7 +132,6 @@ body {
 @layer components {
   .zento-card {
     background: var(--surface-card);
-    backdrop-filter: blur(12px);
     border: 1px solid var(--border-hairline);
     border-radius: 1rem;
     box-shadow: inset 0 1px 0 var(--specular-top), var(--surface-shadow);
@@ -122,9 +139,25 @@ body {
 
   .zento-glass {
     background: var(--surface-glass);
-    backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(125%);
     border: 1px solid var(--border-hairline);
     border-radius: 1.25rem;
     box-shadow: inset 0 1px 0 var(--specular-top), var(--surface-shadow);
+  }
+
+  .zento-folder-surface {
+    background: var(--surface-card);
+    border: 1px solid var(--border-hairline);
+    box-shadow: inset 0 1px 0 var(--specular-top), var(--surface-shadow);
+  }
+
+  .zento-folder-tab {
+    background: var(--surface-folder-tab);
+    border: 1px solid var(--border-hairline);
+  }
+
+  .zento-folder-recessed {
+    background: var(--surface-folder-recessed);
+    border: 1px solid var(--border-hairline);
   }
 }

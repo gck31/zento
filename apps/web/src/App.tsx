@@ -16,7 +16,7 @@ import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
 import { type ShatterEvent } from './components/GlassShatterOverlay';
 import { AppHeader } from './components/AppHeader';
 import { AppOverlays } from './components/AppOverlays';
-import { TaskList } from './components/TaskList';
+import { TodayFolderView } from './components/TodayFolderView';
 import { QuickCaptureBar } from './components/QuickCaptureBar';
 import { type ComposerDraft } from './components/TaskComposerSheet';
 import { useWidgetSync } from './native/useWidgetSync';
@@ -52,6 +52,7 @@ export function App() {
   const [composerSession, setComposerSession] = useState(0);
   const [wrapUpOpen, setWrapUpOpen] = useState(false);
   const [justCompleted, setJustCompleted] = useState(false);
+  const [recentSnooze, setRecentSnooze] = useState(false);
   const [editingTask, setEditingTask] = useState<TodoItem | null>(null);
   const [undoItem, setUndoItem] = useState<TodoItem | null>(null);
   const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
@@ -172,6 +173,7 @@ export function App() {
   async function handleToggle(id: string) {
     navigator.vibrate?.(10);
     const res = await toggleTodoCompleted(id);
+    setRecentSnooze(false);
     setJustCompleted(res.completed);
     if (res.completed) {
       setBurstEvent({ id: Date.now(), intensity: res.clearedAll || res.streakUpdated ? 'milestone' : 'task', accent: accentColor });
@@ -180,6 +182,8 @@ export function App() {
 
   async function handleSnooze(id: string, preset: SnoozePreset) {
     navigator.vibrate?.(10);
+    setRecentSnooze(true);
+    setJustCompleted(false);
     await snoozeTodoItem(id, resolveSnoozePresetIso(preset));
   }
 
@@ -219,7 +223,9 @@ export function App() {
               mascot={mascot}
               profile={profile}
               accent={accentColor}
-              onPoke={() => setJustCompleted((v) => !v)}
+              streakCount={streakCount}
+              recentSnooze={recentSnooze}
+              onPoke={() => {}}
             />
             <HomeSummary
               items={profileTodos}
@@ -249,12 +255,12 @@ export function App() {
         )}
 
         {activeTab === 'today' && (
-          <TaskList
-            items={todayPartition.pending}
-            completedItems={todayPartition.completed}
-            showFocusRank
+          <TodayFolderView
+            profile={profile}
+            pending={todayPartition.pending}
+            completed={todayPartition.completed}
+            accent={accentColor}
             nowMs={nowMs}
-            emptyLabel={`No ${profile} items for today yet. Capture one above or promote from Vault.`}
             onToggle={handleToggle}
             onSnooze={handleSnooze}
             onEdit={setEditingTask}

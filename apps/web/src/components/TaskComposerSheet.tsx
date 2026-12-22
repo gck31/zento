@@ -1,17 +1,15 @@
 // apps/web/src/components/TaskComposerSheet.tsx
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { Calendar, FolderKanban, Plus, Repeat, Tag, X } from 'lucide-react';
 import {
-  RECURRENCE_OPTIONS,
-  formatRecurrenceLabel,
-  fromDateInputValue,
-  resolveDatePresetIso,
-  toDateInputValue,
-  type DuePreset,
+  RECURRENCE_OPTIONS, formatRecurrenceLabel, fromDateInputValue,
+  resolveDatePresetIso, toDateInputValue, type DuePreset,
 } from '../db/recurrence';
 import { DEFAULT_DUE_WINDOW, DUE_WINDOW_OPTIONS, formatDueWindowLabel } from '../db/prioritySort';
+import { BACK_PRIORITY } from '../hooks/backStack';
+import { useBackHandler } from '../hooks/useBackUnwind';
 import type { DueWindow, ProfileId, RecurrenceRule, TaskBucket } from '../types/todo';
 
 export interface ComposerDraft {
@@ -77,22 +75,14 @@ function TaskComposerSheetBody({
   const [activePicker, setActivePicker] = useState<PickerTab | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const onBack = (e: Event) => {
-      if (e.defaultPrevented) return;
-      e.preventDefault();
+  useBackHandler({
+    id: 'sheet:composer',
+    priority: BACK_PRIORITY.SHEET,
+    onBack: () => {
       onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('zento:android-back', onBack);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('zento:android-back', onBack);
-    };
-  }, [onClose]);
+      return true;
+    },
+  });
 
   function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
     const atTop = (scrollRef.current?.scrollTop ?? 0) <= 2;
@@ -154,7 +144,7 @@ function TaskComposerSheetBody({
         exit={{ opacity: 0 }}
         transition={{ duration: prefersReduced ? 0.1 : 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-6 shadow-2xl sm:rounded-3xl"
+        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-current/20 sm:hidden" aria-hidden="true" />
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -190,49 +180,17 @@ function TaskComposerSheetBody({
 
           {/* Compact horizontal icon-pill bar */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => togglePicker('due')}
-              aria-expanded={activePicker === 'due'}
-              className={pillCls(activePicker === 'due' || Boolean(dueAt))}
-              style={activePicker === 'due' || dueAt ? { backgroundColor: accent } : undefined}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>{dueLabel}</span>
+            <button type="button" onClick={() => togglePicker('due')} aria-expanded={activePicker === 'due'} className={pillCls(activePicker === 'due' || Boolean(dueAt))} style={activePicker === 'due' || dueAt ? { backgroundColor: accent } : undefined}>
+              <Calendar className="h-3.5 w-3.5" /><span>{dueLabel}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => togglePicker('repeat')}
-              aria-expanded={activePicker === 'repeat'}
-              className={pillCls(activePicker === 'repeat' || recurrence !== 'none')}
-              style={activePicker === 'repeat' || recurrence !== 'none' ? { backgroundColor: accent } : undefined}
-            >
-              <Repeat className="h-3.5 w-3.5" />
-              <span>{repeatLabel}</span>
+            <button type="button" onClick={() => togglePicker('repeat')} aria-expanded={activePicker === 'repeat'} className={pillCls(activePicker === 'repeat' || recurrence !== 'none')} style={activePicker === 'repeat' || recurrence !== 'none' ? { backgroundColor: accent } : undefined}>
+              <Repeat className="h-3.5 w-3.5" /><span>{repeatLabel}</span>
             </button>
-
-            <button
-              type="button"
-              disabled={lockBucket}
-              onClick={() => togglePicker('bucket')}
-              aria-expanded={activePicker === 'bucket'}
-              className={`${pillCls(activePicker === 'bucket')} disabled:opacity-65`}
-              style={activePicker === 'bucket' ? { backgroundColor: accent } : undefined}
-            >
-              <FolderKanban className="h-3.5 w-3.5" />
-              <span>{bucketLabel}</span>
+            <button type="button" disabled={lockBucket} onClick={() => togglePicker('bucket')} aria-expanded={activePicker === 'bucket'} className={`${pillCls(activePicker === 'bucket')} disabled:opacity-65`} style={activePicker === 'bucket' ? { backgroundColor: accent } : undefined}>
+              <FolderKanban className="h-3.5 w-3.5" /><span>{bucketLabel}</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => togglePicker('tag')}
-              aria-expanded={activePicker === 'tag'}
-              className={pillCls(activePicker === 'tag' || Boolean(category.trim()))}
-              style={activePicker === 'tag' || category.trim() ? { backgroundColor: accent } : undefined}
-            >
-              <Tag className="h-3.5 w-3.5" />
-              <span>{tagLabel}</span>
+            <button type="button" onClick={() => togglePicker('tag')} aria-expanded={activePicker === 'tag'} className={pillCls(activePicker === 'tag' || Boolean(category.trim()))} style={activePicker === 'tag' || category.trim() ? { backgroundColor: accent } : undefined}>
+              <Tag className="h-3.5 w-3.5" /><span>{tagLabel}</span>
             </button>
           </div>
 

@@ -26,7 +26,7 @@ export function AppHeader({
     { id: 'work', label: 'Work', color: '#7C3AED', Icon: Briefcase },
   ];
   return (
-    <header className="sticky top-0 z-20 mx-auto flex max-w-2xl items-center justify-between gap-1.5 px-3 py-2.5 backdrop-blur-md sm:gap-2 sm:px-4 sm:py-3">
+    <header className="sticky top-0 z-30 mx-auto flex max-w-2xl items-center justify-between gap-1.5 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:gap-2 sm:px-4 sm:pb-3">
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <span className="h-2.5 w-2.5 shrink-0 rounded-full sm:h-3 sm:w-3" style={{ backgroundColor: accent }} />
         <span className="text-base font-bold tracking-tight sm:text-lg">Zento</span>

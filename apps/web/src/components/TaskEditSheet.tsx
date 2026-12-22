@@ -1,16 +1,14 @@
 // apps/web/src/components/TaskEditSheet.tsx
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { Trash2, X } from 'lucide-react';
 import {
-  RECURRENCE_OPTIONS,
-  fromDateInputValue,
-  resolveDatePresetIso,
-  toDateInputValue,
-  type DuePreset,
+  RECURRENCE_OPTIONS, fromDateInputValue, resolveDatePresetIso, toDateInputValue, type DuePreset,
 } from '../db/recurrence';
 import { DEFAULT_DUE_WINDOW, DUE_WINDOW_OPTIONS } from '../db/prioritySort';
+import { BACK_PRIORITY } from '../hooks/backStack';
+import { useBackHandler } from '../hooks/useBackUnwind';
 import type { DueWindow, ProfileId, RecurrenceRule, TaskBucket, TodoItem } from '../types/todo';
 import type { TodoPatch } from '../db/zentoDb';
 
@@ -63,15 +61,14 @@ function TaskEditSheetBody({
   const [recurrence, setRecurrence] = useState<RecurrenceRule>(task.recurrence ?? 'none');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const onBack = (e: Event) => {
-      if (e.defaultPrevented) return;
-      e.preventDefault();
+  useBackHandler({
+    id: `sheet:edit:${task.id}`,
+    priority: BACK_PRIORITY.SHEET,
+    onBack: () => {
       onClose();
-    };
-    window.addEventListener('zento:android-back', onBack);
-    return () => window.removeEventListener('zento:android-back', onBack);
-  }, [onClose]);
+      return true;
+    },
+  });
 
   const dateVal = toDateInputValue(dueAt);
   const pillCls = (active: boolean) =>
@@ -138,7 +135,7 @@ function TaskEditSheetBody({
         exit={{ opacity: 0 }}
         transition={{ duration: prefersReduced ? 0.1 : 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-6 shadow-2xl sm:rounded-3xl"
+        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-current/20 sm:hidden" aria-hidden="true" />
         <div className="mb-3 flex items-center justify-between gap-2">

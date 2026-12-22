@@ -8,7 +8,8 @@ import {
 import { DEFAULT_DUE_WINDOW, partitionAndSortTasks } from './db/prioritySort';
 import { resolveDatePresetIso, resolveSnoozePresetIso, type SnoozePreset } from './db/recurrence';
 import { evaluateMascotState } from './mascot/mascotEngine';
-import { useBackUnwind } from './hooks/useBackUnwind';
+import { BACK_PRIORITY } from './hooks/backStack';
+import { useBackHandler } from './hooks/useBackUnwind';
 import { useAutoClear } from './hooks/useAutoClear';
 import { MascotHero } from './components/MascotHero';
 import { type EnvelopePayload } from './components/EnvelopeSealOverlay';
@@ -67,6 +68,8 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute('content', darkMode ? '#090B10' : '#F6F7F9');
     try { localStorage.setItem('zento_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
 
@@ -81,15 +84,24 @@ export function App() {
   useAutoClear(undoItem, 5000, clearUndo);
   useAutoClear(burstEvent, 900, clearBurst);
 
-  const backHandlers = useMemo(
-    () => [
-      () => (envelopePayload ? (setEnvelopePayload(null), true) : false),
-      () => (undoItem ? (setUndoItem(null), true) : false),
-      () => (activeTab !== 'home' ? (setActiveTab('home'), true) : false),
-    ],
-    [envelopePayload, undoItem, activeTab],
-  );
-  useBackUnwind(backHandlers);
+  useBackHandler({
+    id: 'undo-toast',
+    priority: BACK_PRIORITY.TOAST,
+    active: Boolean(undoItem),
+    onBack: () => {
+      setUndoItem(null);
+      return true;
+    },
+  });
+  useBackHandler({
+    id: `tab:${activeTab}`,
+    priority: BACK_PRIORITY.TAB_UNWIND,
+    active: activeTab !== 'home',
+    onBack: () => {
+      setActiveTab('home');
+      return true;
+    },
+  });
 
   const rawTodos = useLiveQuery(() => db.todos.filter((item) => item.is_deleted === 0).toArray(), []);
   const rawMeta = useLiveQuery(() => db.meta.toArray(), []);
@@ -146,13 +158,7 @@ export function App() {
     });
     setQuickTitle('');
     setJustCompleted(false);
-    setEnvelopePayload({
-      id: Date.now(),
-      title: item.title,
-      profile,
-      bucket: item.bucket,
-      category: item.category,
-    });
+    setEnvelopePayload({ id: Date.now(), title: item.title, profile, bucket: item.bucket, category: item.category });
   }
 
   async function handleQuickSeal() {
@@ -160,13 +166,9 @@ export function App() {
     if (!clean) return;
     navigator.vibrate?.(10);
     await sealDraft({
-      title: clean,
-      notes: '',
+      title: clean, notes: '',
       dueAt: defaultBucket === 'today' ? resolveDatePresetIso('today') : undefined,
-      dueWindow: DEFAULT_DUE_WINDOW,
-      recurrence: 'none',
-      bucket: defaultBucket,
-      category: '',
+      dueWindow: DEFAULT_DUE_WINDOW, recurrence: 'none', bucket: defaultBucket, category: '',
     });
   }
 
@@ -195,7 +197,7 @@ export function App() {
       : `Quick capture ${profile} task...`;
 
   return (
-    <div className="min-h-screen pb-28">
+    <div className="relative isolate min-h-screen pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
       <AtmosphericBackdrop darkMode={darkMode} profile={profile} />
       <AppHeader
         profile={profile}
@@ -277,13 +279,7 @@ export function App() {
             onPromoteToToday={async (item) => {
               navigator.vibrate?.(10);
               await updateTodoItem(item.id, { bucket: 'today', dueAt: item.dueAt ?? resolveDatePresetIso('today') });
-              setEnvelopePayload({
-                id: Date.now(),
-                title: item.title,
-                profile,
-                bucket: 'today',
-                category: item.category,
-              });
+              setEnvelopePayload({ id: Date.now(), title: item.title, profile, bucket: 'today', category: item.category });
             }}
             onStepProgress={async (goal, delta) => {
               navigator.vibrate?.(10);
@@ -319,42 +315,23 @@ export function App() {
       </main>
 
       <AppOverlays
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        profile={profile}
-        accentColor={accentColor}
-        profileTodos={profileTodos}
-        streakCount={streakCount}
-        wrappedToday={wrappedToday}
-        quickTitle={quickTitle}
-        quickPlaceholder={quickPlaceholder}
-        defaultBucket={defaultBucket}
+        activeTab={activeTab} onTabChange={setActiveTab} profile={profile} accentColor={accentColor}
+        profileTodos={profileTodos} streakCount={streakCount} wrappedToday={wrappedToday}
+        quickTitle={quickTitle} quickPlaceholder={quickPlaceholder} defaultBucket={defaultBucket}
         lockBucket={activeTab === 'today' || activeTab === 'vault'}
-        composerOpen={composerOpen}
-        composerSession={composerSession}
-        onCloseComposer={() => setComposerOpen(false)}
-        onSealDraft={sealDraft}
-        wrapUpOpen={wrapUpOpen}
-        onCloseWrapUp={() => setWrapUpOpen(false)}
-        onToggleTask={handleToggle}
-        onSnoozeTask={handleSnooze}
+        composerOpen={composerOpen} composerSession={composerSession}
+        onCloseComposer={() => setComposerOpen(false)} onSealDraft={sealDraft}
+        wrapUpOpen={wrapUpOpen} onCloseWrapUp={() => setWrapUpOpen(false)}
+        onToggleTask={handleToggle} onSnoozeTask={handleSnooze}
         onWrapUpComplete={() => {
           setWrapUpOpen(false);
           setBurstEvent({ id: Date.now(), intensity: 'milestone', accent: accentColor });
         }}
-        editingTask={editingTask}
-        onCloseEdit={() => setEditingTask(null)}
-        undoItem={undoItem}
-        onClearUndo={clearUndo}
-        onDeletedItem={(item) => {
-          setJustCompleted(false);
-          setUndoItem(item);
-        }}
-        burstEvent={burstEvent}
-        shatterEvent={shatterEvent}
-        onClearShatter={clearShatter}
-        envelopePayload={envelopePayload}
-        onClearEnvelope={() => setEnvelopePayload(null)}
+        editingTask={editingTask} onCloseEdit={() => setEditingTask(null)}
+        undoItem={undoItem} onClearUndo={clearUndo}
+        onDeletedItem={(item) => { setJustCompleted(false); setUndoItem(item); }}
+        burstEvent={burstEvent} shatterEvent={shatterEvent} onClearShatter={clearShatter}
+        envelopePayload={envelopePayload} onClearEnvelope={() => setEnvelopePayload(null)}
       />
     </div>
   );

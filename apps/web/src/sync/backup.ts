@@ -1,5 +1,6 @@
 // apps/web/src/sync/backup.ts
 import { db } from '../db/zentoDb';
+import { exportBackupJson, isNativeAndroid } from '../native/widgetBridge';
 import type { TodoItem } from '../types/todo';
 
 interface BackupFile {
@@ -12,12 +13,19 @@ interface BackupFile {
 export async function exportBackup(): Promise<number> {
   const todos = await db.todos.toArray();
   const file: BackupFile = { app: 'zento', version: 1, exported_at: new Date().toISOString(), todos };
-  const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+  const json = JSON.stringify(file, null, 2);
+  const filename = `zento-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  if (isNativeAndroid()) {
+    await exportBackupJson(filename, json);
+    return todos.length;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `zento-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = url;
+  a.download = filename;
   a.click();
-  URL.revokeObjectURL(a.href);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return todos.length;
 }
 

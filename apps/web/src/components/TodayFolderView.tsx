@@ -127,18 +127,11 @@ export function TodayFolderView({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setSnoozePickerId(null);
-                onToggle(item.id);
-              }}
+              onClick={() => { setSnoozePickerId(null); onToggle(item.id); }}
               aria-label={item.completed ? `Mark ${item.title} active` : `Complete ${item.title}`}
               className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl transition hover:bg-current/5 motion-reduce:transition-none"
             >
-              {item.completed ? (
-                <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--profile-accent-text)' }} />
-              ) : (
-                <Circle className="h-5 w-5 opacity-45" />
-              )}
+              {item.completed ? <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--profile-accent-text)' }} /> : <Circle className="h-5 w-5 opacity-45" />}
             </button>
 
             <button
@@ -203,10 +196,7 @@ export function TodayFolderView({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => {
-                    setSnoozePickerId(null);
-                    onSnooze(item.id, preset.id);
-                  }}
+                  onClick={() => { setSnoozePickerId(null); onSnooze(item.id, preset.id); }}
                   className="tabular-nums min-h-[40px] flex-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 text-xs font-semibold text-amber-700 dark:text-amber-300"
                 >
                   {preset.label}
@@ -223,7 +213,7 @@ export function TodayFolderView({
   const latestDone = completed[0];
 
   return (
-    <section className="relative" aria-label="Today task folder">
+    <section className="relative isolate" aria-label="Today task folder">
       {/* Overlapping Folder Tabs */}
       <div
         data-no-tab-swipe="true"
@@ -239,10 +229,7 @@ export function TodayFolderView({
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => {
-                setSnoozePickerId(null);
-                setSelectedTab(tab.key);
-              }}
+              onClick={() => { setSnoozePickerId(null); setSelectedTab(tab.key); }}
               className={`relative flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-t-xl px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${
                 isActive
                   ? 'z-10 border border-b-0 border-[var(--border-hairline)] bg-[var(--surface-card)]'

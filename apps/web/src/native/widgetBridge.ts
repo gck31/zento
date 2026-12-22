@@ -40,6 +40,7 @@ interface WidgetBridgePlugin {
   getProfile(): Promise<{ profile: ProfileId }>;
   drainPendingActions(): Promise<{ actions: PendingWidgetAction[] }>;
   setAppIconMood(options: { mood: MascotMood; profile?: ProfileId }): Promise<{ alias: string; changed: boolean }>;
+  exportBackupJson(options: { filename: string; json: string }): Promise<{ shared: boolean; filename: string }>;
   refresh(): Promise<void>;
 }
 
@@ -107,4 +108,10 @@ export async function setAppIconMood(
   } catch {
     // Never disrupt app flows if launcher refuses alias toggle.
   }
+}
+
+/** Shares a JSON backup file via native Android FileProvider ACTION_SEND chooser. */
+export async function exportBackupJson(filename: string, json: string): Promise<void> {
+  if (!isNativeAndroid()) return;
+  await WidgetBridge.exportBackupJson({ filename, json });
 }

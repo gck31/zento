@@ -1,28 +1,32 @@
 // apps/web/src/hooks/useBackUnwind.ts
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { registerBackHandler } from './backStack';
 
-export function useBackUnwind(handlers: (() => boolean)[]): void {
+interface UseBackHandlerOptions {
+  id: string;
+  priority: number;
+  active?: boolean;
+  onBack: () => boolean;
+}
+
+/**
+ * Registers a priority-aware LIFO back handler. Keeps `onBack` fresh via ref
+ * so re-renders never reorder the stack. Include sub-stage state in `id` when
+ * popping one sub-stage should immediately re-arm the next.
+ */
+export function useBackHandler({ id, priority, active = true, onBack }: UseBackHandlerOptions): void {
+  const onBackRef = useRef(onBack);
+
   useEffect(() => {
-    const handleBack = (e: Event) => {
-      if (e.defaultPrevented) return;
-      for (const tryUnwind of handlers) {
-        if (tryUnwind()) {
-          e.preventDefault();
-          return;
-        }
-      }
-    };
+    onBackRef.current = onBack;
+  }, [onBack]);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      window.dispatchEvent(new CustomEvent('zento:android-back', { cancelable: true }));
-    };
-
-    window.addEventListener('zento:android-back', handleBack);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('zento:android-back', handleBack);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [handlers]);
+  useEffect(() => {
+    if (!active) return;
+    return registerBackHandler({
+      id,
+      priority,
+      onBack: () => onBackRef.current(),
+    });
+  }, [id, priority, active]);
 }

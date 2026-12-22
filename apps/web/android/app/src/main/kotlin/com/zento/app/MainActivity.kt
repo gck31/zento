@@ -28,6 +28,7 @@ class MainActivity : BridgeActivity() {
                 webView.evaluateJavascript(
                     "(function(){var ev=new CustomEvent('zento:android-back',{cancelable:true});return window.dispatchEvent(ev);})()"
                 ) { result ->
+                    if (isFinishing || isDestroyed) return@evaluateJavascript
                     if (result != "false") {
                         backCallback.isEnabled = false
                         onBackPressedDispatcher.onBackPressed()

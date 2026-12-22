@@ -1,5 +1,6 @@
 // apps/web/src/components/TabBar.tsx
 import { Archive, CalendarDays, CheckCircle2, Home, RefreshCw } from 'lucide-react';
+import { useKeyboardOpen } from '../hooks/useKeyboardOpen';
 import type { TabId } from '../types/todo';
 
 interface Props {
@@ -16,6 +17,9 @@ const SIDE: { id: TabId; label: string; Icon: typeof CheckCircle2 }[] = [
 ];
 
 export function TabBar({ active, onChange, accent }: Props) {
+  const keyboardOpen = useKeyboardOpen();
+  if (keyboardOpen) return null;
+
   const btn = (t: (typeof SIDE)[number]) => {
     const isActive = active === t.id;
     return (

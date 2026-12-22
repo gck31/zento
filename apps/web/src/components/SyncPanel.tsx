@@ -14,6 +14,8 @@ import {
   saveSyncToken,
 } from '../sync/syncConfig';
 import { checkHealth, syncNow } from '../sync/syncService';
+import { BACK_PRIORITY } from '../hooks/backStack';
+import { useBackHandler } from '../hooks/useBackUnwind';
 import { BackupsView } from './sync/BackupsView';
 import { DeviceWidgetsView } from './sync/DeviceWidgetsView';
 import { SyncModeView } from './sync/SyncModeView';
@@ -66,30 +68,49 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
   const scanning = scanProgress !== null;
 
   useEffect(() => {
-    const onBack = (e: Event) => {
-      if (e.defaultPrevented) return;
-      if (scanCtrlRef.current) {
-        scanCtrlRef.current.abort();
-        scanCtrlRef.current = null;
-        e.preventDefault();
-        return;
-      }
-      if (serverOpenRef.current) {
-        setServerOpen(false);
-        e.preventDefault();
-        return;
-      }
-      if (stepsOpenRef.current) {
-        setStepsOpen(false);
-        e.preventDefault();
-      }
-    };
-    window.addEventListener('zento:android-back', onBack);
     return () => {
-      window.removeEventListener('zento:android-back', onBack);
       scanCtrlRef.current?.abort();
     };
   }, []);
+
+  const syncBackStage = scanning
+    ? 'scan'
+    : serverOpen
+      ? 'server'
+      : stepsOpen
+        ? 'steps'
+        : mode !== 'sync'
+          ? `mode:${mode}`
+          : 'idle';
+
+  useBackHandler({
+    id: `sync:${syncBackStage}`,
+    priority: BACK_PRIORITY.INLINE_SUBMODE,
+    active: syncBackStage !== 'idle',
+    onBack: () => {
+      if (scanCtrlRef.current) {
+        scanCtrlRef.current.abort();
+        scanCtrlRef.current = null;
+        setScanProgress(null);
+        return true;
+      }
+      if (serverOpenRef.current) {
+        setServerOpen(false);
+        return true;
+      }
+      if (stepsOpenRef.current) {
+        setStepsOpen(false);
+        return true;
+      }
+      if (mode !== 'sync') {
+        setMode('sync');
+        setStepsOpen(false);
+        setMessage('');
+        return true;
+      }
+      return false;
+    },
+  });
 
   async function run(fn: () => Promise<string>) {
     setBusy(true);

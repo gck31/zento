@@ -1,8 +1,10 @@
 // apps/web/src/components/EveningWrapUpSheet.tsx
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { AlarmClock, Archive, Check, Flame, MoonStar, Sparkles, X } from 'lucide-react';
+import { BACK_PRIORITY } from '../hooks/backStack';
+import { useBackHandler } from '../hooks/useBackUnwind';
 import type { ProfileId, TodoItem } from '../types/todo';
 
 interface Props {
@@ -39,15 +41,14 @@ function EveningWrapUpBody({
   const prefersReduced = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onBack = (e: Event) => {
-      if (e.defaultPrevented) return;
-      e.preventDefault();
+  useBackHandler({
+    id: 'sheet:wrapup',
+    priority: BACK_PRIORITY.SHEET,
+    onBack: () => {
       onClose();
-    };
-    window.addEventListener('zento:android-back', onBack);
-    return () => window.removeEventListener('zento:android-back', onBack);
-  }, [onClose]);
+      return true;
+    },
+  });
 
   const completedToday = items.filter((t) => t.completed);
   const openToday = items.filter((t) => t.bucket === 'today' && !t.completed);
@@ -78,7 +79,7 @@ function EveningWrapUpBody({
         exit={{ opacity: 0 }}
         transition={{ duration: prefersReduced ? 0.1 : 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-6 shadow-2xl sm:rounded-3xl"
+        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-current/20 sm:hidden" aria-hidden="true" />
         <div className="mb-3 flex items-center justify-between gap-2">

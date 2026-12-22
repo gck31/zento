@@ -1,13 +1,17 @@
 package com.zento.app.widget
 
+import android.content.ClipData
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Log
+import androidx.core.content.FileProvider
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -123,6 +127,54 @@ class WidgetBridgePlugin : Plugin() {
         } catch (t: Throwable) {
             Log.e(TAG, "setAppIconMood failed", t)
             call.resolve(JSObject().put("alias", ALIAS_DEFAULT).put("changed", false))
+        }
+    }
+
+    /** Writes a UTF-8 JSON backup to cacheDir and opens a FileProvider share/save chooser. */
+    @PluginMethod
+    fun exportBackupJson(call: PluginCall) {
+        try {
+            val json = call.getString("json")
+            if (json.isNullOrEmpty()) {
+                call.reject("Backup JSON payload is empty")
+                return
+            }
+            val rawName = call.getString("filename") ?: "zento-backup.json"
+            val baseName = rawName.substringAfterLast('/').substringAfterLast('\\')
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .ifBlank { "zento-backup.json" }
+            val safeName = if (baseName.endsWith(".json", ignoreCase = true)) baseName else "$baseName.json"
+
+            val outFile = File(context.cacheDir, safeName)
+            outFile.writeText(json, Charsets.UTF_8)
+
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                outFile,
+            )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, safeName)
+                putExtra(Intent.EXTRA_TITLE, safeName)
+                clipData = ClipData.newRawUri(safeName, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(sendIntent, "Export Zento Backup").apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val host = activity
+            if (host != null && !host.isFinishing && !host.isDestroyed) {
+                host.startActivity(chooser)
+            } else {
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(chooser)
+            }
+            call.resolve(JSObject().put("shared", true).put("filename", safeName))
+        } catch (t: Throwable) {
+            Log.e(TAG, "exportBackupJson failed", t)
+            call.reject(t.message ?: "Failed to export backup")
         }
     }
 

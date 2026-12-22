@@ -68,7 +68,7 @@ export function SwipeTaskRow({
       return;
     }
     if (!item.completed && info.offset.x < -72) {
-      navigator.vibrate?.(10);
+      navigator.vibrate?.(6);
       onToggleSnoozePicker(item.id);
     }
   }
@@ -81,7 +81,6 @@ export function SwipeTaskRow({
 
   return (
     <div
-      data-no-tab-swipe="true"
       className={isLedger ? 'relative overflow-hidden' : 'relative overflow-hidden rounded-2xl'}
     >
       <div
@@ -123,7 +122,7 @@ export function SwipeTaskRow({
             {item.completed ? (
               <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--profile-accent-text)' }} />
             ) : (
-              <Circle className={isLedger ? 'h-5 w-5 opacity-55' : 'h-5 w-5 opacity-60'} />
+              <Circle className="h-5 w-5 opacity-65" />
             )}
           </button>
 
@@ -150,7 +149,7 @@ export function SwipeTaskRow({
                   {rank}
                 </span>
               )}
-              <span className={`truncate text-sm font-medium ${item.completed ? 'line-through opacity-55' : ''}`}>
+              <span className={`truncate text-sm font-medium ${item.completed ? 'line-through opacity-65' : ''}`}>
                 {item.title}
               </span>
             </div>

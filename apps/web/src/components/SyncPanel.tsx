@@ -33,7 +33,7 @@ interface Props {
 
 const MODES: { id: SyncHubMode; label: string; Icon: typeof RefreshCw }[] = [
   { id: 'sync', label: 'Sync', Icon: RefreshCw },
-  { id: 'device', label: 'Device & Widgets', Icon: Smartphone },
+  { id: 'device', label: 'Device', Icon: Smartphone },
   { id: 'backups', label: 'Backups', Icon: HardDrive },
 ];
 
@@ -222,7 +222,6 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
       <div
         role="tablist"
         aria-label="Sync Hub sections"
-        data-no-tab-swipe="true"
         className="zento-card flex gap-1.5 p-1.5"
       >
         {MODES.map(({ id, label, Icon }) => {

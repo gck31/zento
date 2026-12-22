@@ -108,16 +108,19 @@ export function PandaMascot({
   };
 
   const motionSpec = MOOD_MOTION[mood];
+  const displaySlug = prefersReduced
+    ? resolvedAsset.slug.replace(/-anim$/, '')
+    : resolvedAsset.slug;
   const imgSrc =
-    prefersReduced && resolvedAsset.slug.endsWith('-anim')
-      ? `/mascot/${profile === 'work' ? 'zen-work' : 'zen'}-${resolvedAsset.slug.replace(/-anim$/, '')}.webp`
-      : resolvedAsset.src;
+    displaySlug === resolvedAsset.slug
+      ? resolvedAsset.src
+      : `/mascot/${profile === 'work' ? 'zen-work' : 'zen'}-${displaySlug}.webp`;
 
   return (
     <motion.button
       type="button"
       onClick={handleTap}
-      aria-label={`Panda mascot mood: ${mood}, pose: ${resolvedAsset.slug}. Tap to cycle pose.`}
+      aria-label={`Panda mascot mood: ${mood}, pose: ${displaySlug}. Tap to cycle pose.`}
       whileHover={prefersReduced ? undefined : { scale: 1.04 }}
       whileTap={
         prefersReduced
@@ -161,9 +164,9 @@ export function PandaMascot({
       >
         <AnimatePresence mode="wait">
           <motion.img
-            key={`${profile}-${resolvedAsset.slug}-${prefersReduced ? 's' : 'm'}`}
+            key={`${profile}-${displaySlug}-${prefersReduced ? 's' : 'm'}`}
             src={imgSrc}
-            alt={`Zen the Panda (${profile} ${mood} - ${resolvedAsset.slug})`}
+            alt={`Zen the Panda (${profile} ${mood} - ${displaySlug})`}
             width={dim}
             height={dim}
             draggable={false}

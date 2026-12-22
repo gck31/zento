@@ -92,45 +92,50 @@ export function TodayFolderView({
   return (
     <section className="relative isolate" aria-label="Today task folder">
       {/* Overlapping Folder Tabs */}
-      <div
-        data-no-tab-swipe="true"
-        role="tablist"
-        aria-label="Category folders"
-        className="no-scrollbar relative z-20 -mb-px flex items-end gap-1 overflow-x-auto px-1"
-      >
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => {
-                setSnoozePickerId(null);
-                setSelectedTab(tab.key);
-              }}
-              className={`relative flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-t-xl px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${
-                isActive
-                  ? 'z-10 border border-b-0 border-[var(--border-hairline)] bg-[var(--surface-card)]'
-                  : 'zento-folder-tab border-b-0 opacity-70 hover:opacity-100'
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="activeFolderAccent"
-                  transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 32 }}
-                  className="absolute inset-x-3 top-0 h-[2px] rounded-full"
-                  style={{ backgroundColor: accent }}
-                />
-              )}
-              <span>{tab.label}</span>
-              <span className="tabular-nums rounded px-1 py-px text-[10px] opacity-75">
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
+      <div className="relative z-20 -mb-px">
+        <div
+          role="tablist"
+          aria-label="Category folders"
+          className="no-scrollbar flex items-end gap-1 overflow-x-auto px-1 pr-8"
+        >
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setSnoozePickerId(null);
+                  setSelectedTab(tab.key);
+                }}
+                className={`relative flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-t-xl px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${
+                  isActive
+                    ? 'z-10 border border-b-0 border-[var(--border-hairline)] bg-[var(--surface-card)]'
+                    : 'zento-folder-tab border-b-0 opacity-70 hover:opacity-100'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="activeFolderAccent"
+                    transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 32 }}
+                    className="absolute inset-x-3 top-0 h-[2px] rounded-full"
+                    style={{ backgroundColor: accent }}
+                  />
+                )}
+                <span>{tab.label}</span>
+                <span className="tabular-nums rounded px-1 py-px text-[10px] opacity-75">
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-30 w-8 bg-gradient-to-l from-[var(--surface-bg)] to-transparent"
+        />
       </div>
 
       {/* Active Front Folder Card (Unified Hairline Ledger) */}
@@ -163,10 +168,10 @@ export function TodayFolderView({
             {restItems.length > 0 && (
               <div className="border-t border-[var(--border-hairline)]">
                 <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-current/[0.015] px-4 py-1.5">
-                  <span className="text-[10px] font-semibold tracking-[0.1em] uppercase opacity-55">
+                  <span className="text-[10px] font-semibold tracking-[0.1em] uppercase opacity-65">
                     Later in Queue
                   </span>
-                  <span className="tabular-nums text-[10px] opacity-55">{restItems.length}</span>
+                  <span className="tabular-nums text-[10px] opacity-65">{restItems.length}</span>
                 </div>
                 <div className="divide-y divide-[var(--border-hairline)]">
                   {restItems.map((item) => renderRow(item, null))}
@@ -187,12 +192,12 @@ export function TodayFolderView({
             className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2 text-left transition hover:bg-current/[0.03] motion-reduce:transition-none"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full opacity-45" style={{ backgroundColor: accent }} />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full opacity-65" style={{ backgroundColor: accent }} />
               <span className="tabular-nums shrink-0 text-xs font-semibold opacity-80">
                 Completed · {completed.length}
               </span>
               {!completedOpen && latestDone && (
-                <span className="truncate text-xs opacity-50">{latestDone.title}</span>
+                <span className="truncate text-xs opacity-65">{latestDone.title}</span>
               )}
             </div>
             <ChevronDown

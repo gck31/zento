@@ -80,7 +80,7 @@ export function BackupsView({
   }
 
   return (
-    <div className="space-y-3" data-no-tab-swipe="true">
+    <div className="space-y-3">
       {/* Local Item Telemetry */}
       <section className="zento-card grid grid-cols-3 divide-x divide-current/10 py-3 text-center">
         <div className="px-2">

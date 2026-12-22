@@ -46,6 +46,7 @@ import com.zento.app.R
 private data class BoardPalette(
     val bgRes: Int,
     val accent: Color,
+    val accentText: Color,
     val btnText: Color,
     val label: String,
 )
@@ -53,12 +54,14 @@ private data class BoardPalette(
 private val PERSONAL_BOARD = BoardPalette(
     bgRes = R.drawable.bg_board_personal,
     accent = Color(0xFF38BDF8),
+    accentText = Color(0xFF34D399),
     btnText = Color(0xFF071A14),
     label = "Personal",
 )
 private val WORK_BOARD = BoardPalette(
     bgRes = R.drawable.bg_board_work,
     accent = Color(0xFF7C3AED),
+    accentText = Color(0xFFA78BFA),
     btnText = Color.White,
     label = "Work",
 )
@@ -104,7 +107,7 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
         "devastated" -> ColorProvider(Color(0xFFFB7185))
         "angry", "scolding" -> ColorProvider(Color(0xFFFBBF24))
         "celebratory" -> ColorProvider(Color(0xFF34D399))
-        else -> ColorProvider(p.accent)
+        else -> ColorProvider(p.accentText)
     }
 
     // Root Column has NO clickable() so child ActionCallback buttons and LazyColumn scroll are never intercepted.
@@ -196,7 +199,7 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                     text = "+ Tap to seal a new ${p.label.lowercase()} task",
                     maxLines = 1,
                     style = TextStyle(
-                        color = ColorProvider(p.accent),
+                        color = ColorProvider(p.accentText),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,

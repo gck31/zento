@@ -23,6 +23,13 @@ const DUE_PRESETS: { id: DuePreset; label: string }[] = [
   { id: 'next_week', label: 'Next Week' },
 ];
 
+const WINDOW_CHIP_LABEL: Record<DueWindow, string> = {
+  morning: 'Morning',
+  afternoon: 'Midday',
+  evening: 'Evening',
+  night: 'Night',
+};
+
 export function TaskEditSheet({ task, accent, onClose, onSave, onDelete }: Props) {
   if (!task) return null;
   return (
@@ -283,7 +290,7 @@ function TaskEditSheetBody({
                   className={`${pillCls(dueWindow === opt.value)} px-1 text-center`}
                   style={dueWindow === opt.value ? { backgroundColor: accent } : undefined}
                 >
-                  {opt.label}
+                  {WINDOW_CHIP_LABEL[opt.value]}
                 </button>
               ))}
             </div>

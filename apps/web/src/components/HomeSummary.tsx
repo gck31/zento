@@ -1,5 +1,4 @@
 // apps/web/src/components/HomeSummary.tsx
-import { useEffect, useState } from 'react';
 import {
   AlarmClock,
   Archive,
@@ -18,6 +17,7 @@ interface Props {
   items: TodoItem[];
   accent: string;
   wrappedToday: boolean;
+  nowMs: number;
   onNavigate: (t: TabId) => void;
   onNewTask: () => void;
   onOpenWrapUp: () => void;
@@ -66,20 +66,15 @@ export function HomeSummary({
   items,
   accent,
   wrappedToday,
+  nowMs,
   onNavigate,
   onNewTask,
   onOpenWrapUp,
 }: Props) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-
   const open = items.filter((t) => !t.completed);
   const openTodayCount = open.filter((t) => t.bucket === 'today').length;
   const snoozed = open.filter((t) => t.snoozeCount > 0).length;
-  const overdue = open.filter((t) => isTaskOverdue(t, now)).length;
+  const overdue = open.filter((t) => isTaskOverdue(t, nowMs)).length;
   const stats = [
     { label: 'Active', value: open.length, Icon: CheckCircle2 },
     { label: 'Snoozed', value: snoozed, Icon: AlarmClock },
@@ -129,7 +124,7 @@ export function HomeSummary({
         <span
           className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
             wrappedToday
-              ? 'border border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+              ? 'border border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
               : 'text-white'
           }`}
           style={wrappedToday ? undefined : { backgroundColor: accent }}

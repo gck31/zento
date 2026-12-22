@@ -79,7 +79,7 @@ export function EveningWrapUpSheet({
                 : 'Even one small win keeps momentum alive.'}
             </p>
           </div>
-          <div className="tabular-nums flex shrink-0 items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-300">
+          <div className="tabular-nums flex shrink-0 items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
             <Flame className="h-4 w-4" />
             {streakCount}d streak
           </div>
@@ -103,14 +103,14 @@ export function EveningWrapUpSheet({
                   <button
                     type="button"
                     onClick={() => onCompleteTask(item.id)}
-                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300"
+                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
                   >
                     <Check className="h-3.5 w-3.5" /> Done
                   </button>
                   <button
                     type="button"
                     onClick={() => onMoveTomorrow(item.id)}
-                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-600 dark:text-amber-300"
+                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
                   >
                     <AlarmClock className="h-3.5 w-3.5" /> Tomorrow
                   </button>

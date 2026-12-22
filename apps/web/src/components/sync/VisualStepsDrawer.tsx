@@ -22,7 +22,7 @@ export function VisualStepsDrawer({
   steps,
 }: Props) {
   return (
-    <div className="zento-card overflow-hidden" data-no-tab-swipe="true">
+    <div className="zento-card overflow-hidden">
       <button
         type="button"
         onClick={onToggle}

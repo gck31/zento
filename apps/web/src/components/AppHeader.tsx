@@ -26,18 +26,18 @@ export function AppHeader({
     { id: 'work', label: 'Work', color: '#7C3AED', Icon: Briefcase },
   ];
   return (
-    <header className="sticky top-0 z-30 mx-auto flex max-w-2xl items-center justify-between gap-1.5 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:gap-2 sm:px-4 sm:pb-3">
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+    <header className="sticky top-0 z-30 mx-auto flex max-w-2xl items-center justify-between gap-1 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:gap-2 sm:px-4 sm:pb-3">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <span className="h-2.5 w-2.5 shrink-0 rounded-full sm:h-3 sm:w-3" style={{ backgroundColor: accent }} />
         <span className="text-base font-bold tracking-tight sm:text-lg">Zento</span>
         <span
           title={`${streakCount}-day completion streak`}
-          className="tabular-nums inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-300"
+          className="tabular-nums inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
         >
           <Flame className="h-3.5 w-3.5" />
           {streakCount}
         </span>
-        <span className="tabular-nums whitespace-nowrap rounded-full border border-current/15 px-1.5 py-0.5 text-xs opacity-80 sm:px-2">
+        <span className="tabular-nums hidden whitespace-nowrap rounded-full border border-current/15 px-1.5 py-0.5 text-xs opacity-80 min-[380px]:inline-flex sm:px-2">
           {dirtyCount}
           <span className="hidden sm:inline"> unsynced</span>
         </span>

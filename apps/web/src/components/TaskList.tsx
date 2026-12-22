@@ -1,5 +1,5 @@
 // apps/web/src/components/TaskList.tsx
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { SnoozePreset } from '../db/recurrence';
 import type { TodoItem } from '../types/todo';
@@ -10,7 +10,7 @@ interface Props {
   completedItems?: TodoItem[];
   showFocusRank?: boolean;
   emptyLabel: string;
-  nowMs?: number;
+  nowMs: number;
   onToggle: (id: string) => void;
   onSnooze: (id: string, preset: SnoozePreset) => void;
   onEdit: (task: TodoItem) => void;
@@ -27,15 +27,7 @@ export function TaskList({
   onEdit,
 }: Props) {
   const prefersReduced = useReducedMotion() ?? false;
-  const [internalNow, setInternalNow] = useState(() => Date.now());
   const [snoozePickerId, setSnoozePickerId] = useState<string | null>(null);
-  const now = nowMs ?? internalNow;
-
-  useEffect(() => {
-    if (nowMs !== undefined) return;
-    const id = window.setInterval(() => setInternalNow(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, [nowMs]);
 
   if (items.length === 0 && completedItems.length === 0) {
     return <div className="zento-card p-6 text-center text-sm opacity-75">{emptyLabel}</div>;
@@ -52,7 +44,7 @@ export function TaskList({
         key={item.id}
         item={item}
         rankIdx={rankIdx}
-        nowMs={now}
+        nowMs={nowMs}
         prefersReduced={prefersReduced}
         snoozeExpanded={snoozePickerId === item.id}
         variant="card"

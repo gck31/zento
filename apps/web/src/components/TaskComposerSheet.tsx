@@ -167,7 +167,7 @@ function TaskComposerSheetBody({
           onChange={(e) => setTitle(e.target.value)}
           placeholder={placeholder ?? `What's on your ${profile} mind?`}
           aria-label="Task title"
-          className="min-h-[44px] w-full bg-transparent text-base font-semibold placeholder:opacity-55 focus:outline-none"
+          className="min-h-[44px] w-full bg-transparent text-base font-semibold placeholder:opacity-65 focus:outline-none"
         />
 
         <input
@@ -176,7 +176,7 @@ function TaskComposerSheetBody({
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Add a 1-line note or context (optional)"
           aria-label="Task notes"
-          className="min-h-[44px] w-full border-b border-current/10 bg-transparent text-xs placeholder:opacity-55 focus:outline-none"
+          className="min-h-[44px] w-full border-b border-current/10 bg-transparent text-xs placeholder:opacity-65 focus:outline-none"
         />
 
         {bucket === 'today' && timeOfDayChips}

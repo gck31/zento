@@ -67,7 +67,7 @@ export function SyncModeView(p: Props) {
     'flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-current/15 px-3 text-xs font-semibold transition hover:border-current/30 disabled:opacity-50 motion-reduce:transition-none';
 
   return (
-    <div className="space-y-3" data-no-tab-swipe="true">
+    <div className="space-y-3">
       {/* Top Status Card */}
       <section className="zento-card space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">

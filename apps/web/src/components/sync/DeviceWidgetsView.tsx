@@ -59,7 +59,7 @@ export function DeviceWidgetsView({
   onToggleSteps,
 }: Props) {
   return (
-    <div className="space-y-3" data-no-tab-swipe="true">
+    <div className="space-y-3">
       {/* Dynamic Mood App Icon */}
       <section className="zento-card flex items-center justify-between gap-3 p-4">
         <div className="min-w-0 space-y-1">
@@ -83,7 +83,9 @@ export function DeviceWidgetsView({
           className="flex min-h-[44px] min-w-[52px] shrink-0 items-center justify-center"
         >
           <span
-            className="relative inline-flex h-7 w-12 items-center rounded-full border border-current/15 p-0.5 transition-colors motion-reduce:transition-none"
+            className={`relative inline-flex h-7 w-12 items-center rounded-full border border-current/15 p-0.5 transition-colors motion-reduce:transition-none ${
+              dynamicAppIcon ? '' : 'bg-current/15'
+            }`}
             style={dynamicAppIcon ? { backgroundColor: accent } : undefined}
           >
             <span

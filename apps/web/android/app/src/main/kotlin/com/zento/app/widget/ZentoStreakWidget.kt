@@ -20,7 +20,6 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
@@ -79,54 +78,47 @@ private fun StreakWidgetContent(profile: String, v: WidgetStore.ProfileView) {
     val white = ColorProvider(Color.White)
     val mutedWhite = ColorProvider(Color(0xEEFFFFFF))
 
-    Box(
+    Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(ImageProvider(WidgetUpdater.moodGradientRes(v.mood)))
             .cornerRadius(24.dp)
+            .padding(top = 10.dp, start = 10.dp, end = 10.dp, bottom = 6.dp)
             .clickable(actionStartActivity<MainActivity>()),
-        contentAlignment = Alignment.BottomCenter,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .padding(top = 12.dp, start = 10.dp, end = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_streak_flame),
-                    contentDescription = "Streak flame",
-                    modifier = GlanceModifier.size(28.dp),
-                )
-                Spacer(GlanceModifier.width(4.dp))
-                Text(
-                    text = "${v.streak}",
-                    style = TextStyle(
-                        color = white,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_streak_flame),
+                contentDescription = "Streak flame",
+                modifier = GlanceModifier.size(26.dp),
+            )
+            Spacer(GlanceModifier.width(4.dp))
             Text(
-                text = compactMoodLine(v),
-                maxLines = 1,
+                text = "${v.streak}",
                 style = TextStyle(
-                    color = mutedWhite,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
+                    color = white,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
                 ),
-                modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp),
             )
         }
-
+        Text(
+            text = compactMoodLine(v),
+            maxLines = 2,
+            style = TextStyle(
+                color = mutedWhite,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+            ),
+            modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp),
+        )
         Image(
             provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood, profile)),
             contentDescription = "Panda ${v.mood}",
             contentScale = ContentScale.Fit,
-            modifier = GlanceModifier.size(108.dp),
+            modifier = GlanceModifier.fillMaxWidth().defaultWeight().padding(top = 2.dp),
         )
     }
 }

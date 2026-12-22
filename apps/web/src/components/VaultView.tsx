@@ -44,7 +44,7 @@ export function VaultView({
           style={subTab === 'ideas' ? { backgroundColor: accent } : undefined}
         >
           <Lightbulb className="h-3.5 w-3.5" />
-          <span>Ideas / Scratchpad</span>
+          <span>Ideas</span>
           <span className="tabular-nums opacity-85">({ideas.length})</span>
         </button>
         <button

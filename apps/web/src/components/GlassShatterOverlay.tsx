@@ -21,15 +21,19 @@ interface ShardSpec {
 }
 
 const SHARDS: ShardSpec[] = [
-  { id: 0, clip: 'polygon(50% 50%, 0% 0%, 48% 0%)', dx: -95, dy: -130, rot: -22, delay: 0 },
-  { id: 1, clip: 'polygon(50% 50%, 48% 0%, 100% 0%)', dx: 85, dy: -145, rot: 26, delay: 0.02 },
-  { id: 2, clip: 'polygon(50% 50%, 100% 0%, 100% 48%)', dx: 155, dy: -65, rot: 18, delay: 0.01 },
-  { id: 3, clip: 'polygon(50% 50%, 100% 48%, 100% 100%)', dx: 145, dy: 95, rot: 32, delay: 0.03 },
-  { id: 4, clip: 'polygon(50% 50%, 100% 100%, 52% 100%)', dx: 70, dy: 155, rot: -16, delay: 0.02 },
-  { id: 5, clip: 'polygon(50% 50%, 52% 100%, 0% 100%)', dx: -85, dy: 145, rot: -28, delay: 0.01 },
-  { id: 6, clip: 'polygon(50% 50%, 0% 100%, 0% 52%)', dx: -155, dy: 75, rot: 21, delay: 0.03 },
-  { id: 7, clip: 'polygon(50% 50%, 0% 52%, 0% 0%)', dx: -150, dy: -75, rot: -19, delay: 0 },
+  { id: 0, clip: 'polygon(50% 50%, 0% 0%, 66% 0%)', dx: -90, dy: -135, rot: -22, delay: 0 },
+  { id: 1, clip: 'polygon(50% 50%, 66% 0%, 100% 0%, 100% 48%)', dx: 135, dy: -105, rot: 24, delay: 0.015 },
+  { id: 2, clip: 'polygon(50% 50%, 100% 48%, 100% 100%)', dx: 145, dy: 95, rot: 28, delay: 0.03 },
+  { id: 3, clip: 'polygon(50% 50%, 100% 100%, 34% 100%)', dx: 70, dy: 150, rot: -16, delay: 0.015 },
+  { id: 4, clip: 'polygon(50% 50%, 34% 100%, 0% 100%, 0% 52%)', dx: -130, dy: 110, rot: -24, delay: 0.025 },
+  { id: 5, clip: 'polygon(50% 50%, 0% 52%, 0% 0%)', dx: -145, dy: -70, rot: -18, delay: 0 },
 ];
+
+function isLowMemoryDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const mem = (navigator as { deviceMemory?: number }).deviceMemory;
+  return typeof mem === 'number' && mem <= 4;
+}
 
 export function GlassShatterOverlay({
   event,
@@ -39,18 +43,19 @@ export function GlassShatterOverlay({
   onDone: () => void;
 }) {
   const prefersReduced = useReducedMotion();
+  const skipShatter = Boolean(prefersReduced) || isLowMemoryDevice();
 
   useEffect(() => {
     if (!event) return;
-    if (prefersReduced) {
+    if (skipShatter) {
       onDone();
       return;
     }
     const timer = window.setTimeout(onDone, 760);
     return () => window.clearTimeout(timer);
-  }, [event, prefersReduced, onDone]);
+  }, [event, skipShatter, onDone]);
 
-  if (!event || prefersReduced || typeof document === 'undefined') return null;
+  if (!event || skipShatter || typeof document === 'undefined') return null;
 
   const vw = window.innerWidth || 400;
   const vh = window.innerHeight || 800;

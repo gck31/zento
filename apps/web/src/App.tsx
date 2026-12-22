@@ -238,6 +238,7 @@ export function App() {
               items={profileTodos}
               accent={accentColor}
               wrappedToday={wrappedToday}
+              nowMs={nowMs}
               onNavigate={setActiveTab}
               onNewTask={openComposer}
               onOpenWrapUp={() => setWrapUpOpen(true)}
@@ -301,6 +302,7 @@ export function App() {
             profile={profile}
             items={profileTodos}
             accent={accentColor}
+            nowMs={nowMs}
             onToggle={handleToggle}
             onSnooze={handleSnooze}
             onEdit={setEditingTask}

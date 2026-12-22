@@ -1,5 +1,5 @@
 // apps/web/src/components/ScheduleView.tsx
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { CalendarDays, Repeat } from 'lucide-react';
 import { classifyTaskDueState, partitionAndSortTasks } from '../db/prioritySort';
 import type { SnoozePreset } from '../db/recurrence';
@@ -13,6 +13,7 @@ interface Props {
   profile: ProfileId;
   items: TodoItem[];
   accent: string;
+  nowMs: number;
   onToggle: (id: string) => void;
   onSnooze: (id: string, preset: SnoozePreset) => void;
   onEdit: (task: TodoItem) => void;
@@ -61,7 +62,7 @@ function groupTimeline(pending: TodoItem[], nowMs: number): TimelineGroup[] {
   ].filter((g) => g.items.length > 0);
 }
 
-export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdit }: Props) {
+export function ScheduleView({ profile, items, accent, nowMs, onToggle, onSnooze, onEdit }: Props) {
   const isScheduleFilter = useCallback(
     (v: string | null): v is ScheduleFilter => v === 'timeline' || v === 'recurring',
     [],
@@ -71,12 +72,6 @@ export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdi
     'timeline',
     isScheduleFilter,
   );
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const { pending, completed } = useMemo(() => partitionAndSortTasks(items, nowMs), [items, nowMs]);
   const groups = useMemo(() => groupTimeline(pending, nowMs), [pending, nowMs]);
@@ -133,7 +128,7 @@ export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdi
                 <div className="flex items-center justify-between px-1">
                   <h3
                     className={`text-xs font-semibold tracking-wide uppercase ${
-                      group.key === 'overdue' ? 'text-rose-500 dark:text-rose-400' : 'opacity-75'
+                      group.key === 'overdue' ? 'text-rose-600 dark:text-rose-400' : 'opacity-75'
                     }`}
                   >
                     {group.label}

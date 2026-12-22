@@ -1,11 +1,7 @@
 // apps/web/src/components/EveningWrapUpSheet.tsx
-import { useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
-import { AlarmClock, Archive, Check, Flame, MoonStar, Sparkles, X } from 'lucide-react';
-import { BACK_PRIORITY } from '../hooks/backStack';
-import { useBackHandler } from '../hooks/useBackUnwind';
+import { AlarmClock, Archive, Check, Flame, MoonStar, Sparkles } from 'lucide-react';
 import type { ProfileId, TodoItem } from '../types/todo';
+import { BottomSheet } from './BottomSheet';
 
 interface Props {
   open: boolean;
@@ -21,12 +17,8 @@ interface Props {
   onFinishWrapUp: () => void;
 }
 
-export function EveningWrapUpSheet(props: Props) {
-  if (!props.open || typeof document === 'undefined') return null;
-  return createPortal(<EveningWrapUpBody key={props.profile} {...props} />, document.body);
-}
-
-function EveningWrapUpBody({
+export function EveningWrapUpSheet({
+  open,
   profile,
   accent,
   items,
@@ -38,74 +30,41 @@ function EveningWrapUpBody({
   onMoveToIdeas,
   onFinishWrapUp,
 }: Props) {
-  const prefersReduced = useReducedMotion();
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useBackHandler({
-    id: 'sheet:wrapup',
-    priority: BACK_PRIORITY.SHEET,
-    onBack: () => {
-      onClose();
-      return true;
-    },
-  });
-
   const completedToday = items.filter((t) => t.completed);
   const openToday = items.filter((t) => t.bucket === 'today' && !t.completed);
 
-  function handleDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
-    const atTop = (scrollRef.current?.scrollTop ?? 0) <= 2;
-    if (atTop && (info.offset.y > 80 || info.velocity.y > 450)) {
-      onClose();
-    }
-  }
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs sm:items-center sm:p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="2-Minute Evening Wrap-Up"
-    >
-      <motion.div
-        ref={scrollRef}
-        drag={prefersReduced ? false : 'y'}
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={{ top: 0, bottom: 0.45 }}
-        onDragEnd={handleDragEnd}
-        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 40 }}
-        animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: prefersReduced ? 0.1 : 0.22 }}
-        onClick={(e) => e.stopPropagation()}
-        className="zento-glass max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
-      >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-current/20 sm:hidden" aria-hidden="true" />
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
-              style={{ backgroundColor: accent }}
-            >
-              <MoonStar className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold">Evening Wrap-Up</h2>
-              <p className="text-xs capitalize opacity-75">{profile} reflection ritual</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close evening wrap-up"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-current/15"
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      backId="sheet:wrapup"
+      ariaLabel="2-Minute Evening Wrap-Up"
+      title={
+        <div className="flex items-center gap-2">
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
+            style={{ backgroundColor: accent }}
           >
-            <X className="h-4 w-4" />
-          </button>
+            <MoonStar className="h-4 w-4" />
+          </span>
+          <span className="truncate">Evening Wrap-Up</span>
         </div>
-
-        <div className="zento-card mb-4 flex items-center justify-between gap-3 p-3.5">
+      }
+      subtitle={<span className="capitalize">{profile} reflection ritual</span>}
+      footer={
+        <button
+          type="button"
+          onClick={onFinishWrapUp}
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white"
+          style={{ backgroundColor: accent }}
+        >
+          <MoonStar className="h-4 w-4" />
+          {wrappedToday ? 'Update Evening Wrap-Up ✓' : 'Finish Wrap-Up'}
+        </button>
+      }
+    >
+      <div className="space-y-4">
+        <div className="zento-card flex items-center justify-between gap-3 p-3.5">
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5 text-xs font-semibold uppercase opacity-75">
               <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--profile-accent-text)' }} />
@@ -126,7 +85,7 @@ function EveningWrapUpBody({
           </div>
         </div>
 
-        <div className="mb-4 space-y-2">
+        <div className="space-y-2">
           <div className="flex items-center justify-between px-1 text-xs font-semibold uppercase opacity-75">
             <span>Remaining Today</span>
             <span className="tabular-nums">{openToday.length}</span>
@@ -167,17 +126,7 @@ function EveningWrapUpBody({
             ))
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={onFinishWrapUp}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white"
-          style={{ backgroundColor: accent }}
-        >
-          <MoonStar className="h-4 w-4" />
-          {wrappedToday ? 'Update Evening Wrap-Up ✓' : 'Finish Wrap-Up'}
-        </button>
-      </motion.div>
-    </div>
+      </div>
+    </BottomSheet>
   );
 }

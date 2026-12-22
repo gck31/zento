@@ -1,10 +1,11 @@
 // apps/web/src/components/TodayFolderView.tsx
-import { useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
-import { AlarmClock, Check, CheckCircle2, ChevronDown, Circle, Repeat } from 'lucide-react';
-import { classifyTaskDueState, formatDueWindowLabel } from '../db/prioritySort';
-import { formatRecurrenceLabel, type SnoozePreset } from '../db/recurrence';
+import { useCallback, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronDown } from 'lucide-react';
+import type { SnoozePreset } from '../db/recurrence';
+import { useSessionBool, useSessionState } from '../hooks/useSessionState';
 import type { ProfileId, TodoItem } from '../types/todo';
+import { SwipeTaskRow } from './SwipeTaskRow';
 
 interface Props {
   profile: ProfileId;
@@ -17,29 +18,7 @@ interface Props {
   onEdit: (task: TodoItem) => void;
 }
 
-const SNOOZE_PRESETS: { id: SnoozePreset; label: string }[] = [
-  { id: '3h', label: '+3h' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'next_week', label: 'Next Week' },
-];
-
 const ALL_TAB = '__all__';
-
-function formatDueText(
-  item: Pick<TodoItem, 'dueAt' | 'dueWindow' | 'completed'>,
-  now: number,
-): { text: string; overdue: boolean } | null {
-  if (!item.dueAt) return null;
-  const dueMs = new Date(item.dueAt).getTime();
-  if (Number.isNaN(dueMs)) return null;
-  const formatted = new Date(dueMs).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const winLabel = formatDueWindowLabel(item.dueWindow);
-  if (item.completed) return { text: `Due ${formatted} · ${winLabel}`, overdue: false };
-  const cls = classifyTaskDueState(item, now);
-  if (cls.phase === 'past_day') return { text: `Overdue · ${formatted}`, overdue: true };
-  if (cls.phase === 'today_passed') return { text: `Window passed · ${winLabel}`, overdue: true };
-  return { text: `${formatted} · ${winLabel}`, overdue: false };
-}
 
 export function TodayFolderView({
   profile,
@@ -52,8 +31,13 @@ export function TodayFolderView({
   onEdit,
 }: Props) {
   const prefersReduced = useReducedMotion() ?? false;
-  const [selectedTab, setSelectedTab] = useState<string>(ALL_TAB);
-  const [completedOpen, setCompletedOpen] = useState(false);
+  const isAnyString = useCallback((v: string | null): v is string => v !== null && v.length > 0, []);
+  const [selectedTab, setSelectedTab] = useSessionState<string>(
+    `zento_today_tab_${profile}`,
+    ALL_TAB,
+    isAnyString,
+  );
+  const [completedOpen, setCompletedOpen] = useSessionBool('zento_completed_open', false);
   const [snoozePickerId, setSnoozePickerId] = useState<string | null>(null);
 
   const categories = useMemo(() => {
@@ -65,7 +49,6 @@ export function TodayFolderView({
     return [...counts.entries()].map(([label, count]) => ({ key: label, label, count }));
   }, [pending, profile]);
 
-  // Safely fall back to All Active if the selected category empties out.
   const activeTab =
     selectedTab === ALL_TAB || categories.some((c) => c.key === selectedTab) ? selectedTab : ALL_TAB;
 
@@ -79,133 +62,27 @@ export function TodayFolderView({
 
   const focusItems = visiblePending.slice(0, 3);
   const restItems = visiblePending.slice(3);
+  const toggleSnoozePicker = (id: string) => setSnoozePickerId((prev) => (prev === id ? null : id));
+  const closeSnoozePicker = () => setSnoozePickerId(null);
 
-  function handleSwipeEnd(item: TodoItem, info: PanInfo) {
-    if (info.offset.x > 72) {
-      setSnoozePickerId(null);
-      onToggle(item.id);
-      return;
-    }
-    if (!item.completed && info.offset.x < -72) {
-      navigator.vibrate?.(10);
-      setSnoozePickerId((prev) => (prev === item.id ? null : item.id));
-    }
-  }
-
-  function renderLedgerRow(item: TodoItem, rankIdx: number | null, recessed = false) {
-    const due = formatDueText(item, nowMs);
-    const recLabel = formatRecurrenceLabel(item.recurrence);
-    const showPresets = !item.completed && snoozePickerId === item.id;
-    const rank = rankIdx !== null ? String(rankIdx + 1).padStart(2, '0') : null;
-
+  function renderRow(item: TodoItem, rankIdx: number | null, recessed = false) {
     return (
-      <div key={item.id} data-no-tab-swipe="true" className="relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-between px-4 text-xs font-semibold"
-        >
-          <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-            <Check className="h-4 w-4" /> Complete
-          </span>
-          {!item.completed && (
-            <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-              Snooze <AlarmClock className="h-4 w-4" />
-            </span>
-          )}
-        </div>
-
-        <motion.div
-          drag={prefersReduced ? false : 'x'}
-          dragSnapToOrigin
-          dragElastic={0.2}
-          dragConstraints={{ left: item.completed ? 0 : -110, right: 110 }}
-          onDragEnd={(_, info) => handleSwipeEnd(item, info)}
-          className={`relative z-10 px-3 py-1.5 ${
-            recessed ? 'bg-[var(--surface-folder-recessed)]' : 'bg-[var(--surface-card)]'
-          }`}
-        >
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => { setSnoozePickerId(null); onToggle(item.id); }}
-              aria-label={item.completed ? `Mark ${item.title} active` : `Complete ${item.title}`}
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl transition hover:bg-current/5 motion-reduce:transition-none"
-            >
-              {item.completed ? <CheckCircle2 className="h-5 w-5" style={{ color: 'var(--profile-accent-text)' }} /> : <Circle className="h-5 w-5 opacity-45" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onEdit(item)}
-              className="min-h-[44px] min-w-0 flex-1 py-1 text-left"
-            >
-              <div className="flex items-center gap-2">
-                {rank && (
-                  <span
-                    aria-label={`Focus rank ${rankIdx! + 1}`}
-                    className="tabular-nums shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider"
-                    style={{
-                      color: 'var(--profile-accent-text)',
-                      backgroundColor: 'var(--profile-glow)',
-                    }}
-                  >
-                    {rank}
-                  </span>
-                )}
-                <span className={`truncate text-sm font-medium ${item.completed ? 'line-through opacity-50' : ''}`}>
-                  {item.title}
-                </span>
-              </div>
-              <div className="tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] opacity-65">
-                {activeTab === ALL_TAB && <span>{item.category}</span>}
-                {recLabel && (
-                  <span className="inline-flex items-center gap-0.5 rounded border border-current/15 px-1 py-px text-[10px] font-medium">
-                    <Repeat className="h-2.5 w-2.5" />
-                    {recLabel}
-                  </span>
-                )}
-                {item.snoozeCount > 0 && (
-                  <span className="font-medium text-amber-600 dark:text-amber-300">
-                    Snoozed {item.snoozeCount}x
-                  </span>
-                )}
-                {due && (
-                  <span className={due.overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : ''}>
-                    {due.text}
-                  </span>
-                )}
-              </div>
-            </button>
-
-            {!item.completed && (
-              <button
-                type="button"
-                onClick={() => setSnoozePickerId((prev) => (prev === item.id ? null : item.id))}
-                aria-expanded={showPresets}
-                aria-label={`Snooze options for ${item.title}`}
-                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl opacity-65 transition hover:bg-current/5 hover:opacity-100 motion-reduce:transition-none"
-              >
-                <AlarmClock className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          {showPresets && (
-            <div className="mb-1.5 mt-1 flex gap-1.5 border-t border-[var(--border-hairline)] pt-2">
-              {SNOOZE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => { setSnoozePickerId(null); onSnooze(item.id, preset.id); }}
-                  className="tabular-nums min-h-[40px] flex-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 text-xs font-semibold text-amber-700 dark:text-amber-300"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </motion.div>
-      </div>
+      <SwipeTaskRow
+        key={item.id}
+        item={item}
+        rankIdx={rankIdx}
+        nowMs={nowMs}
+        prefersReduced={prefersReduced}
+        snoozeExpanded={snoozePickerId === item.id}
+        variant="ledger"
+        recessed={recessed}
+        showCategory={activeTab === ALL_TAB}
+        onToggle={onToggle}
+        onToggleSnoozePicker={toggleSnoozePicker}
+        onCloseSnoozePicker={closeSnoozePicker}
+        onSnooze={onSnooze}
+        onEdit={onEdit}
+      />
     );
   }
 
@@ -229,7 +106,10 @@ export function TodayFolderView({
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => { setSnoozePickerId(null); setSelectedTab(tab.key); }}
+              onClick={() => {
+                setSnoozePickerId(null);
+                setSelectedTab(tab.key);
+              }}
               className={`relative flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-t-xl px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${
                 isActive
                   ? 'z-10 border border-b-0 border-[var(--border-hairline)] bg-[var(--surface-card)]'
@@ -275,7 +155,7 @@ export function TodayFolderView({
                   </span>
                 </div>
                 <div className="divide-y divide-[var(--border-hairline)]">
-                  {focusItems.map((item, idx) => renderLedgerRow(item, idx))}
+                  {focusItems.map((item, idx) => renderRow(item, idx))}
                 </div>
               </div>
             )}
@@ -289,7 +169,7 @@ export function TodayFolderView({
                   <span className="tabular-nums text-[10px] opacity-55">{restItems.length}</span>
                 </div>
                 <div className="divide-y divide-[var(--border-hairline)]">
-                  {restItems.map((item) => renderLedgerRow(item, null))}
+                  {restItems.map((item) => renderRow(item, null))}
                 </div>
               </div>
             )}
@@ -332,7 +212,7 @@ export function TodayFolderView({
                 className="overflow-hidden border-t border-[var(--border-hairline)]"
               >
                 <div className="divide-y divide-[var(--border-hairline)]">
-                  {completed.map((item) => renderLedgerRow(item, null, true))}
+                  {completed.map((item) => renderRow(item, null, true))}
                 </div>
               </motion.div>
             )}

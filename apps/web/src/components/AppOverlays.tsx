@@ -9,7 +9,7 @@ import { GlassShatterOverlay, type ShatterEvent } from './GlassShatterOverlay';
 import { TabBar } from './TabBar';
 import { TaskComposerSheet, type ComposerDraft } from './TaskComposerSheet';
 import { TaskEditSheet } from './TaskEditSheet';
-import { UndoToast } from './UndoToast';
+import { UndoToast, type UndoAction } from './UndoToast';
 
 interface Props {
   activeTab: TabId;
@@ -34,8 +34,9 @@ interface Props {
   onWrapUpComplete: () => void;
   editingTask: TodoItem | null;
   onCloseEdit: () => void;
-  undoItem: TodoItem | null;
+  undoAction: UndoAction | null;
   onClearUndo: () => void;
+  onUndoneComplete: () => void;
   onDeletedItem: (item: TodoItem) => void;
   burstEvent: BurstEvent | null;
   shatterEvent: ShatterEvent | null;
@@ -48,12 +49,17 @@ export function AppOverlays(p: Props) {
   return (
     <>
       <UndoToast
-        item={p.undoItem}
+        action={p.undoAction}
         accent={p.accentColor}
-        onUndo={(t) => {
+        onUndo={(action) => {
           navigator.vibrate?.(10);
           p.onClearUndo();
-          void restoreTodoItem(t.id);
+          if (action.type === 'complete') {
+            p.onUndoneComplete();
+            void updateTodoItem(action.item.id, { completed: false });
+          } else {
+            void restoreTodoItem(action.item.id);
+          }
         }}
       />
 

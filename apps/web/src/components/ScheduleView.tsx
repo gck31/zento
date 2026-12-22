@@ -1,8 +1,9 @@
 // apps/web/src/components/ScheduleView.tsx
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Repeat } from 'lucide-react';
 import { classifyTaskDueState, partitionAndSortTasks } from '../db/prioritySort';
 import type { SnoozePreset } from '../db/recurrence';
+import { useSessionState } from '../hooks/useSessionState';
 import type { ProfileId, TodoItem } from '../types/todo';
 import { TaskList } from './TaskList';
 
@@ -61,7 +62,15 @@ function groupTimeline(pending: TodoItem[], nowMs: number): TimelineGroup[] {
 }
 
 export function ScheduleView({ profile, items, accent, onToggle, onSnooze, onEdit }: Props) {
-  const [filter, setFilter] = useState<ScheduleFilter>('timeline');
+  const isScheduleFilter = useCallback(
+    (v: string | null): v is ScheduleFilter => v === 'timeline' || v === 'recurring',
+    [],
+  );
+  const [filter, setFilter] = useSessionState<ScheduleFilter>(
+    'zento_schedule_filter',
+    'timeline',
+    isScheduleFilter,
+  );
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {

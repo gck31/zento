@@ -146,16 +146,21 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                 }
             }
             Spacer(GlanceModifier.width(8.dp))
-            Text(
-                text = "Switch $other",
-                style = TextStyle(color = ColorProvider(p.btnText), fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            Box(
                 modifier = GlanceModifier
                     .height(44.dp)
                     .background(ColorProvider(p.accent))
                     .cornerRadius(22.dp)
-                    .padding(horizontal = 12.dp, vertical = 13.dp)
+                    .padding(horizontal = 12.dp)
                     .clickable(actionRunCallback<ToggleProfileAction>()),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Switch $other",
+                    maxLines = 1,
+                    style = TextStyle(color = ColorProvider(p.btnText), fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                )
+            }
         }
 
         Spacer(GlanceModifier.height(8.dp))
@@ -242,43 +247,49 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
                                 }
                             }
                             if (task.id.isNotBlank()) {
-                                Text(
-                                    text = "✓",
-                                    style = TextStyle(
-                                        color = ColorProvider(Color(0xFF34D399)),
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
+                                Box(
                                     modifier = GlanceModifier
-                                        .height(40.dp)
+                                        .size(40.dp)
                                         .background(ColorProvider(Color(0x2834D399)))
                                         .cornerRadius(11.dp)
-                                        .padding(horizontal = 12.dp, vertical = 10.dp)
                                         .clickable(
                                             actionRunCallback<CompleteTaskAction>(
                                                 actionParametersOf(WidgetActionParams.TASK_ID to task.id),
                                             ),
                                         ),
-                                )
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "✓",
+                                        style = TextStyle(
+                                            color = ColorProvider(Color(0xFF34D399)),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    )
+                                }
                                 Spacer(GlanceModifier.width(4.dp))
-                                Text(
-                                    text = "+1d",
-                                    style = TextStyle(
-                                        color = ColorProvider(Color(0xFFFBBF24)),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
+                                Box(
                                     modifier = GlanceModifier
-                                        .height(40.dp)
+                                        .size(40.dp)
                                         .background(ColorProvider(Color(0x28FBBF24)))
                                         .cornerRadius(11.dp)
-                                        .padding(horizontal = 10.dp, vertical = 11.dp)
                                         .clickable(
                                             actionRunCallback<SnoozeTaskAction>(
                                                 actionParametersOf(WidgetActionParams.TASK_ID to task.id),
                                             ),
                                         ),
-                                )
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "+1d",
+                                        style = TextStyle(
+                                            color = ColorProvider(Color(0xFFFBBF24)),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }

@@ -33,7 +33,7 @@ export function QuickCaptureBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="zento-glass flex min-h-[48px] items-center gap-1.5 rounded-full px-2 py-1"
+      className="zento-glass flex min-h-[52px] items-center gap-1.5 rounded-full px-2 py-1"
     >
       <button
         type="button"
@@ -55,7 +55,7 @@ export function QuickCaptureBar({
 
       <button
         type="submit"
-        className="flex min-h-[40px] shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-semibold text-white shadow-sm transition active:scale-95 motion-reduce:transition-none"
+        className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-4 text-xs font-semibold text-white shadow-sm transition active:scale-95 motion-reduce:transition-none"
         style={{ backgroundColor: accent }}
       >
         <Plus className="h-3.5 w-3.5" />

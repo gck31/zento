@@ -1,18 +1,13 @@
 // apps/web/src/sync/backup.ts
 import { db } from '../db/zentoDb';
 import { exportBackupJson, isNativeAndroid } from '../native/widgetBridge';
-import type { TodoItem } from '../types/todo';
+import { parseBackupText, previewBackupFile, type BackupFilePayload, type BackupPreview } from './backupPreview';
 
-interface BackupFile {
-  app: 'zento';
-  version: 1;
-  exported_at: string;
-  todos: TodoItem[];
-}
+export { parseBackupText, previewBackupFile, type BackupPreview };
 
 export async function exportBackup(): Promise<number> {
   const todos = await db.todos.toArray();
-  const file: BackupFile = { app: 'zento', version: 1, exported_at: new Date().toISOString(), todos };
+  const file: BackupFilePayload = { app: 'zento', version: 1, exported_at: new Date().toISOString(), todos };
   const json = JSON.stringify(file, null, 2);
   const filename = `zento-backup-${new Date().toISOString().slice(0, 10)}.json`;
   if (isNativeAndroid()) {
@@ -29,32 +24,13 @@ export async function exportBackup(): Promise<number> {
   return todos.length;
 }
 
-function isTodo(x: unknown): x is TodoItem {
-  const t = x as Partial<TodoItem> | null;
-  return (
-    !!t &&
-    typeof t.id === 'string' &&
-    typeof t.title === 'string' &&
-    typeof t.updated_at === 'string' &&
-    (t.profile === 'personal' || t.profile === 'work') &&
-    (t.bucket === 'today' || t.bucket === 'inbox' || t.bucket === 'goal')
-  );
-}
-
 /** Merges by updated_at (newer wins); imported rows are marked dirty so they sync later. */
 export async function importBackup(file: File): Promise<{ imported: number; skipped: number }> {
-  const parsed = JSON.parse(await file.text()) as Partial<BackupFile>;
-  if (parsed.app !== 'zento' || !Array.isArray(parsed.todos)) {
-    throw new Error('Not a Zento backup file.');
-  }
+  const { validRows, skippedCount } = parseBackupText(await file.text());
   let imported = 0;
-  let skipped = 0;
+  let skipped = skippedCount;
   await db.transaction('rw', db.todos, async () => {
-    for (const row of parsed.todos as unknown[]) {
-      if (!isTodo(row)) {
-        skipped += 1;
-        continue;
-      }
+    for (const row of validRows) {
       const local = await db.todos.get(row.id);
       if (local && local.updated_at >= row.updated_at) {
         skipped += 1;

@@ -25,6 +25,7 @@ import { readDynamicAppIconEnabled, writeDynamicAppIconEnabled } from './native/
 import { SyncPanel } from './components/SyncPanel';
 import { HomeSummary } from './components/HomeSummary';
 import { type BurstEvent } from './components/CelebrationBurst';
+import { type UndoAction } from './components/UndoToast';
 import { VaultView, type VaultTab } from './components/VaultView';
 import { ScheduleView } from './components/ScheduleView';
 import type { ProfileId, TabId, TaskBucket, TodoItem } from './types/todo';
@@ -55,7 +56,7 @@ export function App() {
   const [justCompleted, setJustCompleted] = useState(false);
   const [recentSnooze, setRecentSnooze] = useState(false);
   const [editingTask, setEditingTask] = useState<TodoItem | null>(null);
-  const [undoItem, setUndoItem] = useState<TodoItem | null>(null);
+  const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const [burstEvent, setBurstEvent] = useState<BurstEvent | null>(null);
   const [shatterEvent, setShatterEvent] = useState<ShatterEvent | null>(null);
   const [envelopePayload, setEnvelopePayload] = useState<EnvelopePayload | null>(null);
@@ -78,18 +79,18 @@ export function App() {
     try { localStorage.setItem('zento_profile', profile); } catch {}
   }, [profile]);
 
-  const clearUndo = useCallback(() => setUndoItem(null), []);
+  const clearUndo = useCallback(() => setUndoAction(null), []);
   const clearBurst = useCallback(() => setBurstEvent(null), []);
   const clearShatter = useCallback(() => setShatterEvent(null), []);
-  useAutoClear(undoItem, 5000, clearUndo);
+  useAutoClear(undoAction, 7000, clearUndo);
   useAutoClear(burstEvent, 900, clearBurst);
 
   useBackHandler({
     id: 'undo-toast',
     priority: BACK_PRIORITY.TOAST,
-    active: Boolean(undoItem),
+    active: Boolean(undoAction),
     onBack: () => {
-      setUndoItem(null);
+      setUndoAction(null);
       return true;
     },
   });
@@ -174,11 +175,15 @@ export function App() {
 
   async function handleToggle(id: string) {
     navigator.vibrate?.(10);
+    const target = todos.find((t) => t.id === id);
     const res = await toggleTodoCompleted(id);
     setRecentSnooze(false);
     setJustCompleted(res.completed);
     if (res.completed) {
+      if (target) setUndoAction({ type: 'complete', item: target });
       setBurstEvent({ id: Date.now(), intensity: res.clearedAll || res.streakUpdated ? 'milestone' : 'task', accent: accentColor });
+    } else if (undoAction?.type === 'complete' && undoAction.item.id === id) {
+      setUndoAction(null);
     }
   }
 
@@ -328,8 +333,9 @@ export function App() {
           setBurstEvent({ id: Date.now(), intensity: 'milestone', accent: accentColor });
         }}
         editingTask={editingTask} onCloseEdit={() => setEditingTask(null)}
-        undoItem={undoItem} onClearUndo={clearUndo}
-        onDeletedItem={(item) => { setJustCompleted(false); setUndoItem(item); }}
+        undoAction={undoAction} onClearUndo={clearUndo}
+        onUndoneComplete={() => setJustCompleted(false)}
+        onDeletedItem={(item) => { setJustCompleted(false); setUndoAction({ type: 'delete', item }); }}
         burstEvent={burstEvent} shatterEvent={shatterEvent} onClearShatter={clearShatter}
         envelopePayload={envelopePayload} onClearEnvelope={() => setEnvelopePayload(null)}
       />

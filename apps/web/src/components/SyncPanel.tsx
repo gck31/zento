@@ -1,5 +1,5 @@
 // apps/web/src/components/SyncPanel.tsx
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { HardDrive, RefreshCw, Smartphone } from 'lucide-react';
 import { db } from '../db/zentoDb';
@@ -16,6 +16,7 @@ import {
 import { checkHealth, syncNow } from '../sync/syncService';
 import { BACK_PRIORITY } from '../hooks/backStack';
 import { useBackHandler } from '../hooks/useBackUnwind';
+import { useSessionState } from '../hooks/useSessionState';
 import { BackupsView } from './sync/BackupsView';
 import { DeviceWidgetsView } from './sync/DeviceWidgetsView';
 import { SyncModeView } from './sync/SyncModeView';
@@ -37,8 +38,13 @@ const MODES: { id: SyncHubMode; label: string; Icon: typeof RefreshCw }[] = [
 ];
 
 export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Props) {
-  const [mode, setMode] = useState<SyncHubMode>('sync');
+  const isSyncMode = useCallback(
+    (v: string | null): v is SyncHubMode => v === 'sync' || v === 'device' || v === 'backups',
+    [],
+  );
+  const [mode, setMode] = useSessionState<SyncHubMode>('zento_sync_mode', 'sync', isSyncMode);
   const [serverOpen, setServerOpen] = useState(false);
+  const [confirmClearServer, setConfirmClearServer] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [tokenDraft, setTokenDraft] = useState<string | null>(null);
@@ -123,7 +129,20 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
     }
   }
 
-  const save = () =>
+  useEffect(() => {
+    if (!confirmClearServer) return;
+    const t = window.setTimeout(() => setConfirmClearServer(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [confirmClearServer]);
+
+  const save = () => {
+    if (savedUrl && !urlValue.trim() && !confirmClearServer) {
+      setConfirmClearServer(true);
+      navigator.vibrate?.(8);
+      setMessage('Tap again to clear the saved sync server URL.');
+      return;
+    }
+    setConfirmClearServer(false);
     void run(async () => {
       const saved = await saveServerUrl(urlValue);
       await saveSyncToken(tokenValue);
@@ -131,6 +150,7 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
       setTokenDraft(null);
       return saved ? `Saved ${saved}` : 'Server URL cleared';
     });
+  };
 
   const test = () =>
     void run(async () =>
@@ -247,10 +267,14 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
           scanProgress={scanProgress}
           message={message}
           serverOpen={serverOpen}
+          confirmClearServer={confirmClearServer}
           stepsOpen={stepsOpen}
           onToggleServer={() => setServerOpen((v) => !v)}
           onToggleSteps={() => setStepsOpen((v) => !v)}
-          onUrlChange={setDraft}
+          onUrlChange={(v) => {
+            setConfirmClearServer(false);
+            setDraft(v);
+          }}
           onTokenChange={setTokenDraft}
           onSave={save}
           onTest={test}

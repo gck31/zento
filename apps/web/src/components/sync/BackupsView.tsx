@@ -1,6 +1,7 @@
 // apps/web/src/components/sync/BackupsView.tsx
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Download, ShieldCheck, Upload } from 'lucide-react';
+import { previewBackupFile, type BackupPreview } from '../../sync/backupPreview';
 import { VisualStepsDrawer, type VisualStep } from './VisualStepsDrawer';
 
 interface Props {
@@ -47,6 +48,36 @@ export function BackupsView({
   onImport,
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<BackupPreview | null>(null);
+  const [previewError, setPreviewError] = useState('');
+
+  async function handleFileSelected(file: File | undefined) {
+    if (!file) return;
+    setPreviewError('');
+    try {
+      const info = await previewBackupFile(file);
+      setPendingFile(file);
+      setPreview(info);
+    } catch (e) {
+      setPendingFile(null);
+      setPreview(null);
+      setPreviewError(e instanceof Error ? e.message : 'Could not read backup file.');
+    }
+  }
+
+  function clearPending() {
+    setPendingFile(null);
+    setPreview(null);
+    setPreviewError('');
+  }
+
+  function confirmImport() {
+    if (!pendingFile) return;
+    const file = pendingFile;
+    clearPending();
+    onImport(file);
+  }
 
   return (
     <div className="space-y-3" data-no-tab-swipe="true">
@@ -120,12 +151,56 @@ export function BackupsView({
             accept="application/json,.json"
             className="hidden"
             onChange={(e) => {
-              onImport(e.target.files?.[0]);
+              void handleFileSelected(e.target.files?.[0]);
               e.target.value = '';
             }}
           />
         </div>
       </section>
+
+      {preview && pendingFile && (
+        <section
+          role="region"
+          aria-label="Confirm backup import"
+          className="zento-card space-y-2.5 border border-current/20 p-4"
+        >
+          <p className="tabular-nums text-xs font-medium leading-relaxed">
+            Import <span className="font-semibold">{preview.validCount} items</span> from{' '}
+            <span className="break-all font-semibold">{preview.filename}</span>?
+            {preview.skippedCount > 0 && (
+              <span className="opacity-70"> ({preview.skippedCount} invalid skipped)</span>
+            )}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={clearPending}
+              disabled={busy}
+              className="flex min-h-[40px] flex-1 items-center justify-center rounded-xl border border-current/15 px-3 text-xs font-semibold opacity-85 hover:opacity-100 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmImport}
+              disabled={busy}
+              className="flex min-h-[40px] flex-1 items-center justify-center rounded-xl px-3 text-xs font-semibold text-white disabled:opacity-50"
+              style={{ backgroundColor: accent }}
+            >
+              Confirm
+            </button>
+          </div>
+        </section>
+      )}
+
+      {previewError && (
+        <p
+          role="alert"
+          className="zento-card border border-rose-500/35 px-4 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+        >
+          {previewError}
+        </p>
+      )}
 
       {message && (
         <p

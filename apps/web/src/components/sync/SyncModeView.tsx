@@ -19,6 +19,7 @@ interface Props {
   scanProgress: { checked: number; total: number } | null;
   message: string;
   serverOpen: boolean;
+  confirmClearServer: boolean;
   stepsOpen: boolean;
   onToggleServer: () => void;
   onToggleSteps: () => void;
@@ -225,8 +226,17 @@ export function SyncModeView(p: Props) {
             </label>
 
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={p.onSave} disabled={p.busy} className={secondaryBtn}>
-                Save
+              <button
+                type="button"
+                onClick={p.onSave}
+                disabled={p.busy}
+                className={
+                  p.confirmClearServer
+                    ? 'flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-rose-600 bg-rose-600 px-3 text-xs font-semibold text-white transition disabled:opacity-50 motion-reduce:transition-none'
+                    : secondaryBtn
+                }
+              >
+                {p.confirmClearServer ? 'Clear saved server?' : 'Save'}
               </button>
               <button
                 type="button"

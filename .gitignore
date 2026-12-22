@@ -20,3 +20,4 @@ apps/web/android/app/build/
 apps/web/android/app/release/
 *.jks
 *.keystore
+z.rough

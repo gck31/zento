@@ -2,15 +2,18 @@
 import { useCallback, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { isStandaloneDailyTask, type ActiveGoalStep } from '../db/learningPlan';
 import type { SnoozePreset } from '../db/recurrence';
 import { useSessionBool, useSessionState } from '../hooks/useSessionState';
 import type { ProfileId, TodoItem } from '../types/todo';
+import { GoalFocusSection } from './GoalFocusSection';
 import { SwipeTaskRow } from './SwipeTaskRow';
 
 interface Props {
   profile: ProfileId;
   pending: TodoItem[];
   completed: TodoItem[];
+  goalFocus?: ActiveGoalStep[];
   accent: string;
   nowMs: number;
   onToggle: (id: string) => void;
@@ -24,6 +27,7 @@ export function TodayFolderView({
   profile,
   pending,
   completed,
+  goalFocus = [],
   accent,
   nowMs,
   onToggle,
@@ -40,14 +44,17 @@ export function TodayFolderView({
   const [completedOpen, setCompletedOpen] = useSessionBool('zento_completed_open', false);
   const [snoozePickerId, setSnoozePickerId] = useState<string | null>(null);
 
+  const dailyPending = useMemo(() => pending.filter(isStandaloneDailyTask), [pending]);
+  const dailyCompleted = useMemo(() => completed.filter(isStandaloneDailyTask), [completed]);
+
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const item of pending) {
+    for (const item of dailyPending) {
       const cat = item.category.trim() || (profile === 'work' ? 'Sprint' : 'Life');
       counts.set(cat, (counts.get(cat) ?? 0) + 1);
     }
     return [...counts.entries()].map(([label, count]) => ({ key: label, label, count }));
-  }, [pending, profile]);
+  }, [dailyPending, profile]);
 
   const activeTab =
     selectedTab === ALL_TAB || categories.some((c) => c.key === selectedTab) ? selectedTab : ALL_TAB;
@@ -55,9 +62,9 @@ export function TodayFolderView({
   const visiblePending = useMemo(
     () =>
       activeTab === ALL_TAB
-        ? pending
-        : pending.filter((t) => (t.category.trim() || (profile === 'work' ? 'Sprint' : 'Life')) === activeTab),
-    [pending, activeTab, profile],
+        ? dailyPending
+        : dailyPending.filter((t) => (t.category.trim() || (profile === 'work' ? 'Sprint' : 'Life')) === activeTab),
+    [dailyPending, activeTab, profile],
   );
 
   const focusItems = visiblePending.slice(0, 3);
@@ -86,11 +93,12 @@ export function TodayFolderView({
     );
   }
 
-  const tabs = [{ key: ALL_TAB, label: 'All Active', count: pending.length }, ...categories];
-  const latestDone = completed[0];
+  const tabs = [{ key: ALL_TAB, label: 'All Active', count: dailyPending.length }, ...categories];
+  const latestDone = dailyCompleted[0];
 
   return (
-    <section className="relative isolate" aria-label="Today task folder">
+    <div className="space-y-4">
+      <section className="relative isolate" aria-label="Today task folder">
       {/* Overlapping Folder Tabs */}
       <div className="relative z-20 -mb-px">
         <div
@@ -183,7 +191,7 @@ export function TodayFolderView({
       </div>
 
       {/* Peeking Vertical-Open Completed Folder Card */}
-      {completed.length > 0 && (
+      {dailyCompleted.length > 0 && (
         <div className="zento-folder-recessed relative z-0 mx-2 -mt-2 overflow-hidden rounded-b-2xl pt-2">
           <button
             type="button"
@@ -194,7 +202,7 @@ export function TodayFolderView({
             <div className="flex min-w-0 items-center gap-2">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full opacity-65" style={{ backgroundColor: accent }} />
               <span className="tabular-nums shrink-0 text-xs font-semibold opacity-80">
-                Completed · {completed.length}
+                Completed · {dailyCompleted.length}
               </span>
               {!completedOpen && latestDone && (
                 <span className="truncate text-xs opacity-65">{latestDone.title}</span>
@@ -217,13 +225,26 @@ export function TodayFolderView({
                 className="overflow-hidden border-t border-[var(--border-hairline)]"
               >
                 <div className="divide-y divide-[var(--border-hairline)]">
-                  {completed.map((item) => renderRow(item, null, true))}
+                  {dailyCompleted.map((item) => renderRow(item, null, true))}
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       )}
-    </section>
+      </section>
+
+      <GoalFocusSection
+        entries={goalFocus}
+        nowMs={nowMs}
+        prefersReduced={prefersReduced}
+        snoozePickerId={snoozePickerId}
+        onToggleSnoozePicker={toggleSnoozePicker}
+        onCloseSnoozePicker={closeSnoozePicker}
+        onToggle={onToggle}
+        onSnooze={onSnooze}
+        onEdit={onEdit}
+      />
+    </div>
   );
 }

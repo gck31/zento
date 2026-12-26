@@ -32,6 +32,8 @@ object WidgetStore {
         val dueAt: String? = null,
         val dueWindow: String? = null,
         val snoozeCount: Int = 0,
+        val goalTitle: String? = null,
+        val stepLabel: String? = null,
     )
 
     data class ProfileView(
@@ -373,6 +375,8 @@ object WidgetStore {
                     dueAt = obj.optString("dueAt").takeIf { it.isNotBlank() && it != "null" },
                     dueWindow = obj.optString("dueWindow").takeIf { it.isNotBlank() && it != "null" },
                     snoozeCount = obj.optInt("snoozeCount", 0),
+                    goalTitle = obj.optString("goalTitle").takeIf { it.isNotBlank() && it != "null" },
+                    stepLabel = obj.optString("stepLabel").takeIf { it.isNotBlank() && it != "null" },
                 )
             } else {
                 arr.optString(idx).takeIf { it.isNotBlank() }?.let { TaskEntry(id = "", title = it) }

@@ -1,11 +1,22 @@
 // apps/web/src/components/AppOverlays.tsx
+import type { ParsedPlanStep } from '../db/learningPlan';
 import type { SnoozePreset } from '../db/recurrence';
-import { completeEveningWrapUp, restoreTodoItem, softDeleteTodoItem, updateTodoItem } from '../db/zentoDb';
+import {
+  applyLearningPlanUpload,
+  completeEveningWrapUp,
+  restoreTodoItem,
+  revertRipplePatches,
+  shiftGoalPlanDates,
+  softDeleteTodoItem,
+  updateTodoItem,
+  type RippleShiftResult,
+} from '../db/zentoDb';
 import type { ProfileId, TabId, TaskBucket, TodoItem } from '../types/todo';
 import { CelebrationBurst, type BurstEvent } from './CelebrationBurst';
 import { EnvelopeSealOverlay, type EnvelopePayload } from './EnvelopeSealOverlay';
 import { EveningWrapUpSheet } from './EveningWrapUpSheet';
 import { GlassShatterOverlay, type ShatterEvent } from './GlassShatterOverlay';
+import { GoalPlanUploadSheet } from './GoalPlanUploadSheet';
 import { TabBar } from './TabBar';
 import { TaskComposerSheet, type ComposerDraft } from './TaskComposerSheet';
 import { TaskEditSheet } from './TaskEditSheet';
@@ -34,6 +45,9 @@ interface Props {
   onWrapUpComplete: () => void;
   editingTask: TodoItem | null;
   onCloseEdit: () => void;
+  uploadGoal: TodoItem | null;
+  onCloseUploadGoal: () => void;
+  onRippleShift: (shift: RippleShiftResult) => void;
   undoAction: UndoAction | null;
   onClearUndo: () => void;
   onUndoneComplete: () => void;
@@ -46,6 +60,10 @@ interface Props {
 }
 
 export function AppOverlays(p: Props) {
+  const uploadGoalSteps = p.uploadGoal
+    ? p.profileTodos.filter((t) => t.goalId === p.uploadGoal!.id && t.is_deleted === 0)
+    : [];
+
   return (
     <>
       <UndoToast
@@ -54,7 +72,9 @@ export function AppOverlays(p: Props) {
         onUndo={(action) => {
           navigator.vibrate?.(10);
           p.onClearUndo();
-          if (action.type === 'complete') {
+          if (action.type === 'ripple') {
+            void revertRipplePatches(action.patches);
+          } else if (action.type === 'complete') {
             p.onUndoneComplete();
             void updateTodoItem(action.item.id, { completed: false });
           } else {
@@ -74,6 +94,16 @@ export function AppOverlays(p: Props) {
         placeholder={p.quickPlaceholder}
         onClose={p.onCloseComposer}
         onSeal={p.onSealDraft}
+      />
+
+      <GoalPlanUploadSheet
+        goal={p.uploadGoal}
+        existingSteps={uploadGoalSteps}
+        accent={p.accentColor}
+        onClose={p.onCloseUploadGoal}
+        onApply={async (goalId: string, steps: ParsedPlanStep[]) => {
+          await applyLearningPlanUpload(goalId, steps);
+        }}
       />
 
       <EveningWrapUpSheet
@@ -102,7 +132,12 @@ export function AppOverlays(p: Props) {
         accent={p.accentColor}
         onClose={p.onCloseEdit}
         onSave={async (id, patch) => {
+          const prev = p.profileTodos.find((t) => t.id === id);
           await updateTodoItem(id, patch);
+          if (prev?.goalId && !prev.completed && prev.dueAt && patch.dueAt && prev.dueAt !== patch.dueAt) {
+            const shifted = await shiftGoalPlanDates(id, patch.dueAt, { explicitOldDueAt: prev.dueAt });
+            if (shifted && shifted.patches.length > 0) p.onRippleShift(shifted);
+          }
         }}
         onDelete={async (id) => {
           navigator.vibrate?.(10);

@@ -8,6 +8,8 @@ export interface WidgetTaskItem {
   dueAt?: string;
   dueWindow?: DueWindow;
   snoozeCount: number;
+  goalTitle?: string;
+  stepLabel?: string;
 }
 
 export interface ProfileSnapshot {

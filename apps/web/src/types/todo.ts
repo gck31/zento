@@ -26,6 +26,11 @@ export interface TodoItem {
   dueAt?: string;
   dueWindow?: DueWindow;
   recurrence?: RecurrenceRule;
+  goalId?: string;
+  planStepKey?: string;
+  planOrder?: number;
+  planContentHash?: string;
+  planUpdated?: boolean;
   completed: boolean;
   completedAt?: string;
   snoozeCount: number;

@@ -234,5 +234,7 @@ test('Glance widget uses LazyColumn with 25-task cap and safe fallback drawables
 
   const hookSrc = fs.readFileSync(path.resolve(__dirname, '../src/native/useWidgetSync.ts'), 'utf8');
   assert.match(hookSrc, /MAX_WIDGET_TASKS\s*=\s*25/);
-  assert.match(hookSrc, /partitionAndSortTasks/);
+  assert.match(hookSrc, /buildWidgetTaskList/);
+  const planSrc = fs.readFileSync(path.resolve(__dirname, '../src/db/learningPlan.ts'), 'utf8');
+  assert.match(planSrc, /partitionAndSortTasks/);
 });

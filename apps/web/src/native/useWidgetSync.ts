@@ -1,6 +1,7 @@
 // apps/web/src/native/useWidgetSync.ts
 import { useEffect, useRef, useState } from 'react';
-import { isTaskOverdue, partitionAndSortTasks } from '../db/prioritySort';
+import { isTaskOverdue } from '../db/prioritySort';
+import { buildWidgetTaskList } from '../db/learningPlan';
 import { countCompletedToday } from '../db/streakLogic';
 import { db, snoozeTodoItem, toggleTodoCompleted } from '../db/zentoDb';
 import { evaluateMascotState } from '../mascot/mascotEngine';
@@ -26,22 +27,16 @@ function buildProfile(
 ): ProfileSnapshot {
   const profileItems = todos.filter((t) => t.profile === profile && t.is_deleted === 0);
   const now = Date.now();
-  const { pending: sortedOpen } = partitionAndSortTasks(profileItems, now);
+  const widgetTasks = buildWidgetTaskList(profileItems, now);
   const completedToday = countCompletedToday(profileItems, new Date(now));
   const mascot = evaluateMascotState({ profile, items: todos, lastInteractionAt, nowMs: now });
   return {
-    active: sortedOpen.length,
+    active: widgetTasks.length,
     completedToday,
-    snoozed: sortedOpen.filter((t) => t.snoozeCount > 0).length,
-    overdue: sortedOpen.filter((t) => isTaskOverdue(t, now)).length,
+    snoozed: widgetTasks.filter((t) => t.snoozeCount > 0).length,
+    overdue: widgetTasks.filter((t) => isTaskOverdue({ ...t, completed: false }, now)).length,
     streak: streakCount,
-    tasks: sortedOpen.slice(0, MAX_WIDGET_TASKS).map((t) => ({
-      id: t.id,
-      title: t.title,
-      dueAt: t.dueAt,
-      dueWindow: t.dueAt ? (t.dueWindow ?? 'night') : undefined,
-      snoozeCount: t.snoozeCount,
-    })),
+    tasks: widgetTasks.slice(0, MAX_WIDGET_TASKS),
     mood: mascot.mood,
     headline: mascot.headline,
   };

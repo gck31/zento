@@ -2,6 +2,11 @@
 import Dexie, { type Table } from 'dexie';
 import type { AppMeta, DueWindow, ProfileId, RecurrenceRule, TaskBucket, TodoItem } from '../types/todo';
 import { buildNextOccurrence } from './recurrence';
+import type { ParsedPlanStep, RippleDatePatch } from './learningPlan';
+import {
+  applyLearningPlanUploadWithDb, recalcGoalProgressInTx,
+  revertRipplePatchesWithDb, shiftGoalPlanDatesWithDb, type RippleShiftResult,
+} from './learningPlanOps';
 import {
   STREAK_COUNT_KEY,
   STREAK_LAST_DATE_KEY,
@@ -15,12 +20,8 @@ import {
 } from './streakLogic';
 
 export {
-  STREAK_COUNT_KEY,
-  STREAK_LAST_DATE_KEY,
-  STREAK_PREV_COUNT_KEY,
-  STREAK_PREV_DATE_KEY,
-  getEffectiveStreak,
-  localDateKey,
+  STREAK_COUNT_KEY, STREAK_LAST_DATE_KEY, STREAK_PREV_COUNT_KEY,
+  STREAK_PREV_DATE_KEY, getEffectiveStreak, localDateKey,
 };
 
 class ZentoDatabase extends Dexie {
@@ -31,6 +32,10 @@ class ZentoDatabase extends Dexie {
     super('zento_offline_db');
     this.version(1).stores({
       todos: 'id, profile, bucket, completed, snoozeCount, updated_at, is_deleted, _dirty',
+      meta: 'key, updated_at, _dirty',
+    });
+    this.version(2).stores({
+      todos: 'id, profile, bucket, goalId, completed, snoozeCount, updated_at, is_deleted, _dirty',
       meta: 'key, updated_at, _dirty',
     });
   }
@@ -168,6 +173,7 @@ export async function updateTodoItem(id: string, patch: TodoPatch): Promise<Todo
       progress: nextProgress,
       completed: nextCompleted,
       completedAt: nextCompletedAt,
+      planUpdated: nextCompleted ? false : existing.planUpdated,
       category: patch.category !== undefined ? patch.category.trim() || existing.category : existing.category,
       updated_at: ts,
       _dirty: 1,
@@ -177,6 +183,9 @@ export async function updateTodoItem(id: string, patch: TodoPatch): Promise<Todo
       await applyStreakAdvanceInTx(ts, now);
     } else if (existing.completed && !nextCompleted) {
       await maybeRollbackStreakInTx(ts, now);
+    }
+    if (existing.goalId && existing.completed !== nextCompleted) {
+      await recalcGoalProgressInTx(db.todos, existing.goalId, ts);
     }
     await db.meta.put({ key: 'last_interaction_at', value: ts, updated_at: ts, _dirty: 1 });
   });
@@ -218,9 +227,11 @@ export async function toggleTodoCompleted(id: string): Promise<ToggleResult> {
       ...existing,
       completed: nextCompleted,
       completedAt: nextCompleted ? ts : undefined,
+      planUpdated: nextCompleted ? false : existing.planUpdated,
       updated_at: ts,
       _dirty: 1,
     });
+    if (existing.goalId) await recalcGoalProgressInTx(db.todos, existing.goalId, ts);
 
     let spawned: TodoItem | undefined;
     let streakUpdated = false;
@@ -290,6 +301,7 @@ export async function softDeleteTodoItem(id: string): Promise<TodoItem | undefin
       _dirty: 1,
     };
     await db.todos.put(deleted);
+    if (existing.goalId) await recalcGoalProgressInTx(db.todos, existing.goalId, ts);
     if (existing.completed) {
       await maybeRollbackStreakInTx(ts, now);
     }
@@ -310,9 +322,26 @@ export async function restoreTodoItem(id: string): Promise<void> {
       updated_at: ts,
       _dirty: 1,
     });
+    if (existing.goalId) await recalcGoalProgressInTx(db.todos, existing.goalId, ts);
     if (existing.completed) {
       await applyStreakAdvanceInTx(ts, now);
     }
     await db.meta.put({ key: 'last_interaction_at', value: ts, updated_at: ts, _dirty: 1 });
   });
 }
+
+export const applyLearningPlanUpload = (goalId: string, parsedSteps: ParsedPlanStep[]) =>
+  applyLearningPlanUploadWithDb(db, goalId, parsedSteps, async (ts, now) => {
+    await maybeRollbackStreakInTx(ts, now);
+  });
+
+export const shiftGoalPlanDates = (
+  taskId: string,
+  newDueAt: string | undefined,
+  options?: { incrementSnooze?: boolean; explicitOldDueAt?: string },
+): Promise<RippleShiftResult | null> => shiftGoalPlanDatesWithDb(db, taskId, newDueAt, options);
+
+export const revertRipplePatches = (patches: RippleDatePatch[]) =>
+  revertRipplePatchesWithDb(db, patches);
+
+export type { RippleShiftResult };

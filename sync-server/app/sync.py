@@ -18,6 +18,11 @@ class TodoRow(BaseModel):
     due_at: Optional[str] = None
     due_window: Optional[str] = None
     recurrence: str = "none"
+    goal_id: Optional[str] = None
+    plan_step_key: Optional[str] = None
+    plan_order: Optional[int] = None
+    plan_content_hash: Optional[str] = None
+    plan_updated: int = 0
     completed: int = 0
     snooze_count: int = 0
     created_at: str
@@ -40,6 +45,8 @@ def _row_value(it: TodoRow, col: str):
         return max(0, min(100, int(it.progress or 0)))
     if col == "due_window":
         return it.due_window if it.due_window in VALID_DUE_WINDOWS else None
+    if col == "plan_updated":
+        return 1 if it.plan_updated else 0
     return getattr(it, col)
 
 

@@ -214,6 +214,10 @@ private fun BoardWidgetContent(p: BoardPalette, profile: String, v: WidgetStore.
             ) {
                 items(v.tasks.take(WidgetStore.MAX_WIDGET_TASKS)) { task ->
                     val metaParts = buildList {
+                        if (!task.goalTitle.isNullOrBlank()) {
+                            val prefix = if (!task.stepLabel.isNullOrBlank()) "${task.goalTitle} · ${task.stepLabel}" else task.goalTitle
+                            add(prefix)
+                        }
                         formatWindowTag(task.dueWindow)?.let { add(it) }
                         if (task.snoozeCount > 0) add("Snoozed ${task.snoozeCount}x")
                     }

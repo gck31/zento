@@ -16,6 +16,7 @@ interface Props {
   recessed?: boolean;
   showCategory?: boolean;
   showSnoozeLabel?: boolean;
+  metaBadge?: string;
   onToggle: (id: string) => void;
   onToggleSnoozePicker: (id: string) => void;
   onCloseSnoozePicker: () => void;
@@ -33,6 +34,7 @@ export function SwipeTaskRow({
   recessed = false,
   showCategory = true,
   showSnoozeLabel = false,
+  metaBadge,
   onToggle,
   onToggleSnoozePicker,
   onCloseSnoozePicker,
@@ -154,7 +156,20 @@ export function SwipeTaskRow({
               </span>
             </div>
             <div className="tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] opacity-70">
+              {metaBadge && (
+                <span
+                  className="max-w-[180px] truncate rounded px-1.5 py-px text-[10px] font-semibold"
+                  style={{ color: 'var(--profile-accent-text)', backgroundColor: 'var(--profile-glow)' }}
+                >
+                  {metaBadge}
+                </span>
+              )}
               {showCategory && <span>{item.category}</span>}
+              {item.planUpdated && !item.completed && (
+                <span className="rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                  Updated
+                </span>
+              )}
               {recLabel && (
                 <span className="inline-flex items-center gap-0.5 rounded border border-current/15 px-1 py-px text-[10px] font-medium">
                   <Repeat className="h-2.5 w-2.5" />

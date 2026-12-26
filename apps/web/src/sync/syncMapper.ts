@@ -13,6 +13,11 @@ export interface ServerTodo {
   due_at: string | null;
   due_window?: string | null;
   recurrence: string;
+  goal_id?: string | null;
+  plan_step_key?: string | null;
+  plan_order?: number | null;
+  plan_content_hash?: string | null;
+  plan_updated?: number | null;
   completed: number;
   snooze_count: number;
   created_at: string;
@@ -40,6 +45,11 @@ export function toServer(t: TodoItem): ServerTodo {
     due_at: t.dueAt ?? null,
     due_window: t.dueWindow ?? null,
     recurrence: t.recurrence ?? 'none',
+    goal_id: t.goalId ?? null,
+    plan_step_key: t.planStepKey ?? null,
+    plan_order: t.planOrder ?? null,
+    plan_content_hash: t.planContentHash ?? null,
+    plan_updated: t.planUpdated ? 1 : 0,
     completed: t.completed ? 1 : 0,
     snooze_count: t.snoozeCount,
     created_at: t.createdAt,
@@ -70,6 +80,11 @@ export function fromServer(s: ServerTodo): TodoItem {
     dueWindow: normalizeDueWindow(s.due_window),
     recurrence:
       (['daily', 'weekdays', 'weekly', 'monthly'] as const).find((r) => r === s.recurrence) ?? 'none',
+    goalId: s.goal_id ?? undefined,
+    planStepKey: s.plan_step_key ?? undefined,
+    planOrder: typeof s.plan_order === 'number' && Number.isFinite(s.plan_order) ? s.plan_order : undefined,
+    planContentHash: s.plan_content_hash ?? undefined,
+    planUpdated: s.plan_updated === 1 ? true : undefined,
     completed: s.completed === 1,
     snoozeCount: s.snooze_count,
     createdAt: s.created_at,

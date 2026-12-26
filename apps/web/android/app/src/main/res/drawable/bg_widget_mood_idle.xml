@@ -4,7 +4,8 @@
         android:angle="135"
         android:startColor="#1E1B4B"
         android:centerColor="#164E63"
-        android:endColor="#0891B2"
+        android:endColor="#0E7490"
         android:type="linear" />
+    <stroke android:width="1dp" android:color="#26FFFFFF" />
     <corners android:radius="24dp" />
 </shape>

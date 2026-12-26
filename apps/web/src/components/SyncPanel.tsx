@@ -17,6 +17,7 @@ import { checkHealth, syncNow } from '../sync/syncService';
 import { BACK_PRIORITY } from '../hooks/backStack';
 import { useBackHandler } from '../hooks/useBackUnwind';
 import { useSessionState } from '../hooks/useSessionState';
+import type { QuoteCadence } from '../db/quoteSanctuary';
 import { BackupsView } from './sync/BackupsView';
 import { DeviceWidgetsView } from './sync/DeviceWidgetsView';
 import { SyncModeView } from './sync/SyncModeView';
@@ -29,6 +30,9 @@ interface Props {
   accent: string;
   dynamicAppIcon: boolean;
   onToggleDynamicAppIcon: (enabled: boolean) => void;
+  quoteCadence: QuoteCadence;
+  onChangeQuoteCadence: (cadence: QuoteCadence) => void;
+  onPreviewQuote: () => void;
 }
 
 const MODES: { id: SyncHubMode; label: string; Icon: typeof RefreshCw }[] = [
@@ -37,7 +41,14 @@ const MODES: { id: SyncHubMode; label: string; Icon: typeof RefreshCw }[] = [
   { id: 'backups', label: 'Backups', Icon: HardDrive },
 ];
 
-export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Props) {
+export function SyncPanel({
+  accent,
+  dynamicAppIcon,
+  onToggleDynamicAppIcon,
+  quoteCadence,
+  onChangeQuoteCadence,
+  onPreviewQuote,
+}: Props) {
   const isSyncMode = useCallback(
     (v: string | null): v is SyncHubMode => v === 'sync' || v === 'device' || v === 'backups',
     [],
@@ -288,6 +299,9 @@ export function SyncPanel({ accent, dynamicAppIcon, onToggleDynamicAppIcon }: Pr
           version={APP_VERSION}
           dynamicAppIcon={dynamicAppIcon}
           onToggleDynamicAppIcon={onToggleDynamicAppIcon}
+          quoteCadence={quoteCadence}
+          onChangeQuoteCadence={onChangeQuoteCadence}
+          onPreviewQuote={onPreviewQuote}
           stepsOpen={stepsOpen}
           onToggleSteps={() => setStepsOpen((v) => !v)}
         />

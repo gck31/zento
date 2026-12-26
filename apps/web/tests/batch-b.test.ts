@@ -153,6 +153,6 @@ test('B2/B4/B5/B6 touch targets, UndoToast 7s, Goal confirm, backup preview, syn
 test('ZentoGlanceWidget uses size(40.dp) icon buttons and height(44.dp) switch pill without clipping vertical padding', () => {
   const kt = fs.readFileSync(WIDGET_FILE, 'utf8');
   assert.equal((kt.match(/\.size\(40\.dp\)/g) ?? []).length >= 2, true);
-  assert.match(kt, /Box\(\s*modifier\s*=\s*GlanceModifier\s*\.height\(44\.dp\)[\s\S]*?Switch \$other/);
+  assert.match(kt, /Box\(\s*modifier\s*=\s*GlanceModifier\s*\.height\(44\.dp\)[\s\S]*?(?:Switch \$other|\$other ⇄)/);
   assert.doesNotMatch(kt, /vertical\s*=\s*1[013]\.dp/);
 });

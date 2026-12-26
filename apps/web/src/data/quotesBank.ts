@@ -1,0 +1,111 @@
+// apps/web/src/data/quotesBank.ts
+export type QuoteTopic = 'clarity' | 'execution' | 'calm' | 'craft' | 'compounding';
+
+export interface QuoteEntry {
+  id: string;
+  text: string;
+  author: string;
+  topic: QuoteTopic;
+}
+
+export const QUOTES_BANK: readonly QuoteEntry[] = [
+  // Clarity
+  { id: 'q01', text: 'Simplicity is about subtracting the obvious and adding the meaningful.', author: 'John Maeda', topic: 'clarity' },
+  { id: 'q02', text: 'We are kept from our goal not by obstacles, but by a clear path to a lesser goal.', author: 'Robert Brault', topic: 'clarity' },
+  { id: 'q03', text: 'What is essential is invisible to the hurried mind.', author: 'Seneca', topic: 'clarity' },
+  { id: 'q04', text: 'If you have too many priorities, you have none.', author: 'Greg McKeown', topic: 'clarity' },
+  { id: 'q05', text: 'Clarity affords focus. Focus affords execution.', author: 'Thomas Leonard', topic: 'clarity' },
+  { id: 'q06', text: 'The main thing is to keep the main thing the main thing.', author: 'Stephen Covey', topic: 'clarity' },
+  { id: 'q07', text: 'Do less, then obsess.', author: 'Cal Newport', topic: 'clarity' },
+  { id: 'q08', text: 'Deciding what not to do is as important as deciding what to do.', author: 'Jessica Livingston', topic: 'clarity' },
+  { id: 'q09', text: 'A wealth of information creates a poverty of attention.', author: 'Herbert Simon', topic: 'clarity' },
+  { id: 'q10', text: 'You can do anything, but not everything.', author: 'David Allen', topic: 'clarity' },
+  { id: 'q11', text: 'Precision of thought creates precision of action.', author: 'Lao Tzu', topic: 'clarity' },
+  { id: 'q12', text: 'First say to yourself what you would be; then do what you have to do.', author: 'Epictetus', topic: 'clarity' },
+  { id: 'q13', text: 'The ability to simplify means to eliminate the unnecessary so the necessary may speak.', author: 'Hans Hofmann', topic: 'clarity' },
+  { id: 'q14', text: 'Less, but better.', author: 'Dieter Rams', topic: 'clarity' },
+  { id: 'q15', text: 'Confusion is the sweat of learning; keep staring until the shape appears.', author: 'Richard Feynman', topic: 'clarity' },
+  { id: 'q16', text: 'Name the one lever that moves the whole day.', author: 'Gary Keller', topic: 'clarity' },
+  { id: 'q17', text: 'Nothing is so fatiguing as the eternal hanging on of an uncompleted task.', author: 'William James', topic: 'clarity' },
+  { id: 'q18', text: 'Beware the barrenness of a busy life.', author: 'Socrates', topic: 'clarity' },
+
+  // Execution
+  { id: 'q19', text: 'Well begun is half done.', author: 'Aristotle', topic: 'execution' },
+  { id: 'q20', text: 'Action cures fear.', author: 'David Schwartz', topic: 'execution' },
+  { id: 'q21', text: 'You do not rise to the level of your goals. You fall to the level of your systems.', author: 'James Clear', topic: 'execution' },
+  { id: 'q22', text: 'Amateur sits and waits for inspiration. The rest of us just get up and go to work.', author: 'Stephen King', topic: 'execution' },
+  { id: 'q23', text: 'Start before you are ready.', author: 'Steven Pressfield', topic: 'execution' },
+  { id: 'q24', text: 'Do the hard jobs first. The easy jobs will take care of themselves.', author: 'Dale Carnegie', topic: 'execution' },
+  { id: 'q25', text: 'Plans are nothing; planning is everything.', author: 'Dwight D. Eisenhower', topic: 'execution' },
+  { id: 'q26', text: 'How we spend our days is, of course, how we spend our lives.', author: 'Annie Dillard', topic: 'execution' },
+  { id: 'q27', text: 'Never leave till tomorrow that which you can do today.', author: 'Benjamin Franklin', topic: 'execution' },
+  { id: 'q28', text: 'Momentum is built in the first five minutes.', author: 'Mel Robbins', topic: 'execution' },
+  { id: 'q29', text: 'Imperfect action beats perfected hesitation.', author: 'Harry S. Truman', topic: 'execution' },
+  { id: 'q30', text: 'Energy and persistence conquer all things.', author: 'Benjamin Franklin', topic: 'execution' },
+  { id: 'q31', text: 'Waste no more time arguing what a good day should be. Have one.', author: 'Marcus Aurelius', topic: 'execution' },
+  { id: 'q32', text: 'Shrink the step until resistance disappears.', author: 'BJ Fogg', topic: 'execution' },
+  { id: 'q33', text: 'Discipline is choosing between what you want now and what you want most.', author: 'Abraham Lincoln', topic: 'execution' },
+  { id: 'q34', text: 'Focus is a matter of deciding what things you are not going to do.', author: 'John Carmack', topic: 'execution' },
+  { id: 'q35', text: 'Work expands to fill the time available for its completion.', author: 'C. Northcote Parkinson', topic: 'execution' },
+  { id: 'q36', text: 'Done is the engine of more.', author: 'Bre Pettis', topic: 'execution' },
+
+  // Calm
+  { id: 'q37', text: 'Nature does not hurry, yet everything is accomplished.', author: 'Lao Tzu', topic: 'calm' },
+  { id: 'q38', text: 'Calm mind brings inner strength and self-confidence.', author: 'Dalai Lama', topic: 'calm' },
+  { id: 'q39', text: 'Slow is smooth, and smooth is fast.', author: 'U.S. Navy SEALs Maxim', topic: 'calm' },
+  { id: 'q40', text: 'You have power over your mind, not outside events. Realize this, and you will find strength.', author: 'Marcus Aurelius', topic: 'calm' },
+  { id: 'q41', text: 'Silence is a source of great strength.', author: 'Lao Tzu', topic: 'calm' },
+  { id: 'q42', text: 'Stillness is where the answers live.', author: 'Eckhart Tolle', topic: 'calm' },
+  { id: 'q43', text: 'He who is contented is rich.', author: 'Lao Tzu', topic: 'calm' },
+  { id: 'q44', text: 'There is more to life than increasing its speed.', author: 'Mahatma Gandhi', topic: 'calm' },
+  { id: 'q45', text: 'Do every act of your life as though it were the very last act of your life.', author: 'Marcus Aurelius', topic: 'calm' },
+  { id: 'q46', text: 'Rest is not idleness; it is the sharpening of attention.', author: 'John Lubbock', topic: 'calm' },
+  { id: 'q47', text: 'Quiet people have the loudest minds.', author: 'Stephen Hawking', topic: 'calm' },
+  { id: 'q48', text: 'Peace is the result of retraining your mind to process life as it is.', author: 'Wayne Dyer', topic: 'calm' },
+  { id: 'q49', text: 'Take a breath. The urgent is rarely the important.', author: 'Dwight D. Eisenhower', topic: 'calm' },
+  { id: 'q50', text: 'In the midst of movement and chaos, keep stillness inside of you.', author: 'Deepak Chopra', topic: 'calm' },
+  { id: 'q51', text: 'No need to hurry. No need to sparkle. No need to be anybody but oneself.', author: 'Virginia Woolf', topic: 'calm' },
+  { id: 'q52', text: 'A quiet conscience makes one strong.', author: 'Anne Frank', topic: 'calm' },
+  { id: 'q53', text: 'Let go of the need to rush what takes root slowly.', author: 'Rainer Maria Rilke', topic: 'calm' },
+  { id: 'q54', text: 'Guard your mornings and your peace guards your day.', author: 'Naval Ravikant', topic: 'calm' },
+
+  // Craft
+  { id: 'q55', text: 'Details are not the details. They make the design.', author: 'Charles Eames', topic: 'craft' },
+  { id: 'q56', text: 'Quality means doing it right when no one is looking.', author: 'Henry Ford', topic: 'craft' },
+  { id: 'q57', text: 'Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.', author: 'Antoine de Saint-Exupery', topic: 'craft' },
+  { id: 'q58', text: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', author: 'Will Durant', topic: 'craft' },
+  { id: 'q59', text: 'Make it work, make it right, make it fast.', author: 'Kent Beck', topic: 'craft' },
+  { id: 'q60', text: 'The obstacle is the way.', author: 'Marcus Aurelius', topic: 'craft' },
+  { id: 'q61', text: 'Good design is as little design as possible.', author: 'Dieter Rams', topic: 'craft' },
+  { id: 'q62', text: 'Care about the back of the cabinet even when it faces the wall.', author: 'Steve Jobs', topic: 'craft' },
+  { id: 'q63', text: 'True mastery is hidden in ordinary repetitions.', author: 'George Leonard', topic: 'craft' },
+  { id: 'q64', text: 'Writing is thinking made visible.', author: 'Paul Graham', topic: 'craft' },
+  { id: 'q65', text: 'Taste is the difference between polished and merely finished.', author: 'Ira Glass', topic: 'craft' },
+  { id: 'q66', text: 'Leave every place a little clearer than you found it.', author: 'Robert Baden-Powell', topic: 'craft' },
+  { id: 'q67', text: 'Do one thing at a time, and do it completely.', author: 'Zen Proverb', topic: 'craft' },
+  { id: 'q68', text: 'The craft rewards the patient hand.', author: 'Richard Sennett', topic: 'craft' },
+  { id: 'q69', text: 'Patience and attention turn routine into art.', author: 'Jiro Ono', topic: 'craft' },
+  { id: 'q70', text: 'Every sharp tool was honed slowly.', author: 'Japanese Proverb', topic: 'craft' },
+  { id: 'q71', text: 'Respect the medium, and the work respects the maker.', author: 'Anni Albers', topic: 'craft' },
+  { id: 'q72', text: 'Great work is built from hundreds of small, honest decisions.', author: 'Jony Ive', topic: 'craft' },
+
+  // Compounding
+  { id: 'q73', text: 'Small deeds done are better than great deeds planned.', author: 'Peter Marshall', topic: 'compounding' },
+  { id: 'q74', text: 'A journey of a thousand miles begins with a single step.', author: 'Lao Tzu', topic: 'compounding' },
+  { id: 'q75', text: 'Little by little, a little becomes a lot.', author: 'Tanzanian Proverb', topic: 'compounding' },
+  { id: 'q76', text: 'Most people overestimate what they can do in a day and underestimate what they can do in a year.', author: 'Bill Gates', topic: 'compounding' },
+  { id: 'q77', text: 'Consistency compounds faster than intensity.', author: 'Morgan Housel', topic: 'compounding' },
+  { id: 'q78', text: 'Never miss twice.', author: 'James Clear', topic: 'compounding' },
+  { id: 'q79', text: 'Great things are done by a series of small things brought together.', author: 'Vincent van Gogh', topic: 'compounding' },
+  { id: 'q80', text: 'It is not what we do once in a while that shapes our lives, but what we do consistently.', author: 'Tony Robbins', topic: 'compounding' },
+  { id: 'q81', text: 'Keep showing up. The curve bends quietly before it bends sharply.', author: 'Josh Waitzkin', topic: 'compounding' },
+  { id: 'q82', text: 'Brick by brick, the day builds the year.', author: 'Will Smith', topic: 'compounding' },
+  { id: 'q83', text: 'Time is the friend of the steady builder.', author: 'Warren Buffett', topic: 'compounding' },
+  { id: 'q84', text: 'Protect your streak of small honest wins.', author: 'Jerry Seinfeld', topic: 'compounding' },
+  { id: 'q85', text: 'A river cuts through rock not because of its power, but because of its persistence.', author: 'James N. Watkins', topic: 'compounding' },
+  { id: 'q86', text: 'Today is the seed of next quarter.', author: 'Peter Drucker', topic: 'compounding' },
+  { id: 'q87', text: 'Ordinary days done well produce extraordinary years.', author: 'Shane Parrish', topic: 'compounding' },
+  { id: 'q88', text: 'Slow growth is the kind that stays.', author: 'Naval Ravikant', topic: 'compounding' },
+  { id: 'q89', text: 'One focused hour a day quietly reshapes a decade.', author: 'Cal Newport', topic: 'compounding' },
+  { id: 'q90', text: 'End the day with one promise kept to yourself.', author: 'Ed Mylett', topic: 'compounding' },
+];

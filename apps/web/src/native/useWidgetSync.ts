@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isTaskOverdue } from '../db/prioritySort';
 import { buildWidgetTaskList } from '../db/learningPlan';
 import { countCompletedToday } from '../db/streakLogic';
-import { db, snoozeTodoItem, toggleTodoCompleted } from '../db/zentoDb';
+import { db, shiftGoalPlanDates, snoozeTodoItem, toggleTodoCompleted } from '../db/zentoDb';
 import { evaluateMascotState } from '../mascot/mascotEngine';
 import type { MascotMood, ProfileId, TodoItem } from '../types/todo';
 import {
@@ -53,7 +53,11 @@ async function applyPendingActions(actions: PendingWidgetAction[]): Promise<void
     } else if (action.type === 'snooze') {
       const nextDue =
         action.nextDueAt ?? new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-      await snoozeTodoItem(action.taskId, nextDue);
+      if (existing.goalId && !existing.completed) {
+        await shiftGoalPlanDates(action.taskId, nextDue, { incrementSnooze: true });
+      } else {
+        await snoozeTodoItem(action.taskId, nextDue);
+      }
     }
   }
 }

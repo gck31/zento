@@ -1,4 +1,5 @@
 // apps/web/src/components/AppOverlays.tsx
+import type { QuoteEntry } from '../data/quotesBank';
 import type { ParsedPlanStep } from '../db/learningPlan';
 import type { SnoozePreset } from '../db/recurrence';
 import {
@@ -17,6 +18,7 @@ import { EnvelopeSealOverlay, type EnvelopePayload } from './EnvelopeSealOverlay
 import { EveningWrapUpSheet } from './EveningWrapUpSheet';
 import { GlassShatterOverlay, type ShatterEvent } from './GlassShatterOverlay';
 import { GoalPlanUploadSheet } from './GoalPlanUploadSheet';
+import { QuoteSanctuary } from './QuoteSanctuary';
 import { TabBar } from './TabBar';
 import { TaskComposerSheet, type ComposerDraft } from './TaskComposerSheet';
 import { TaskEditSheet } from './TaskEditSheet';
@@ -57,6 +59,9 @@ interface Props {
   onClearShatter: () => void;
   envelopePayload: EnvelopePayload | null;
   onClearEnvelope: () => void;
+  quoteOpen: boolean;
+  activeQuote: QuoteEntry | null;
+  onDismissQuote: () => void;
 }
 
 export function AppOverlays(p: Props) {
@@ -149,6 +154,13 @@ export function AppOverlays(p: Props) {
       <CelebrationBurst event={p.burstEvent} />
       <GlassShatterOverlay event={p.shatterEvent} onDone={p.onClearShatter} />
       <EnvelopeSealOverlay payload={p.envelopePayload} onDismiss={p.onClearEnvelope} />
+      <QuoteSanctuary
+        open={p.quoteOpen}
+        quote={p.activeQuote}
+        profile={p.profile}
+        accent={p.accentColor}
+        onDismiss={p.onDismissQuote}
+      />
       <TabBar active={p.activeTab} onChange={p.onTabChange} accent={p.accentColor} />
     </>
   );

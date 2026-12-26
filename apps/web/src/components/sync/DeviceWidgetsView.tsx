@@ -1,5 +1,6 @@
 // apps/web/src/components/sync/DeviceWidgetsView.tsx
-import { Smartphone, Sparkles } from 'lucide-react';
+import { Quote, Smartphone, Sparkles } from 'lucide-react';
+import type { QuoteCadence } from '../../db/quoteSanctuary';
 import { VisualStepsDrawer, type VisualStep } from './VisualStepsDrawer';
 
 interface Props {
@@ -7,9 +8,18 @@ interface Props {
   version: string;
   dynamicAppIcon: boolean;
   onToggleDynamicAppIcon: (enabled: boolean) => void;
+  quoteCadence: QuoteCadence;
+  onChangeQuoteCadence: (cadence: QuoteCadence) => void;
+  onPreviewQuote: () => void;
   stepsOpen: boolean;
   onToggleSteps: () => void;
 }
+
+const CADENCE_OPTIONS: { id: QuoteCadence; label: string }[] = [
+  { id: 'idle_30m', label: '30m Idle' },
+  { id: 'every_open', label: 'Every Open' },
+  { id: 'off', label: 'Off' },
+];
 
 const SETUP_ITEMS = [
   {
@@ -55,11 +65,68 @@ export function DeviceWidgetsView({
   version,
   dynamicAppIcon,
   onToggleDynamicAppIcon,
+  quoteCadence,
+  onChangeQuoteCadence,
+  onPreviewQuote,
   stepsOpen,
   onToggleSteps,
 }: Props) {
   return (
     <div className="space-y-3">
+      {/* Quote Sanctuary */}
+      <section className="zento-card space-y-3 p-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5 text-sm font-semibold">
+            <Quote className="h-4 w-4 shrink-0" style={{ color: 'var(--profile-accent-text)' }} />
+            <span>Quote Sanctuary</span>
+          </div>
+          <p className="text-xs leading-relaxed opacity-75">
+            Calm full-screen quote canvas on app open. Swipe horizontally to glide into Home.
+          </p>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label="Quote Sanctuary cadence"
+          className="flex gap-1 rounded-xl border border-[var(--border-hairline)] bg-current/[0.03] p-1"
+        >
+          {CADENCE_OPTIONS.map((opt) => {
+            const active = quoteCadence === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  if (active) return;
+                  navigator.vibrate?.(6);
+                  onChangeQuoteCadence(opt.id);
+                }}
+                className={`min-h-[40px] min-w-0 flex-1 rounded-lg px-2 text-[11px] font-semibold leading-tight transition motion-reduce:transition-none ${
+                  active ? 'text-white shadow-sm' : 'opacity-75 hover:opacity-100'
+                }`}
+                style={active ? { backgroundColor: accent } : undefined}
+              >
+                <span className="truncate">{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            navigator.vibrate?.(8);
+            onPreviewQuote();
+          }}
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-current/[0.03] px-4 text-xs font-semibold transition hover:bg-current/[0.07] motion-reduce:transition-none"
+        >
+          <Quote className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--profile-accent-text)' }} />
+          <span>Preview Quote</span>
+        </button>
+      </section>
+
       {/* Dynamic Mood App Icon */}
       <section className="zento-card flex items-center justify-between gap-3 p-4">
         <div className="min-w-0 space-y-1">

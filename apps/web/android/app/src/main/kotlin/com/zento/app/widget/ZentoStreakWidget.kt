@@ -10,25 +10,27 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
-import androidx.glance.currentState
-import androidx.glance.state.GlanceStateDefinition
-import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -61,22 +63,22 @@ class ZentoStreakWidget : GlanceAppWidget() {
 }
 
 private fun compactMoodLine(view: WidgetStore.ProfileView): String = when {
-    view.overdue > 0 -> "${view.overdue} overdue! Tap to clear"
+    view.overdue > 0 -> "${view.overdue} overdue · Tap to clear"
     view.active > 0 && view.completedToday == 0 && view.streak == 0 ->
-        "${view.active} left today · Start streak!"
+        "${view.active} left · Start streak"
     view.active > 0 && view.completedToday == 0 && view.streak > 0 ->
-        "${view.active} left · Keep ${view.streak}d alive!"
+        "${view.active} left · Keep ${view.streak}d alive"
     view.active > 0 && view.completedToday > 0 ->
         "${view.completedToday} done · ${view.active} left today"
     view.active == 0 && view.completedToday > 0 ->
-        "All done today! Crushed it."
+        "All done today · Crushed it"
     else -> "No tasks yet · Tap to add"
 }
 
 @Composable
 private fun StreakWidgetContent(profile: String, v: WidgetStore.ProfileView) {
     val white = ColorProvider(Color.White)
-    val mutedWhite = ColorProvider(Color(0xEEFFFFFF))
+    val mutedWhite = ColorProvider(Color(0xF0FFFFFF))
 
     Column(
         modifier = GlanceModifier
@@ -87,18 +89,36 @@ private fun StreakWidgetContent(profile: String, v: WidgetStore.ProfileView) {
             .clickable(actionStartActivity<MainActivity>()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(
+            modifier = GlanceModifier
+                .background(ImageProvider(R.drawable.bg_widget_pill_frosted))
+                .cornerRadius(999.dp)
+                .padding(horizontal = 9.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "STREAK",
+                maxLines = 1,
+                style = TextStyle(
+                    color = white,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+        }
+        Spacer(GlanceModifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 provider = ImageProvider(R.drawable.ic_streak_flame),
                 contentDescription = "Streak flame",
-                modifier = GlanceModifier.size(26.dp),
+                modifier = GlanceModifier.size(22.dp),
             )
             Spacer(GlanceModifier.width(4.dp))
             Text(
                 text = "${v.streak}",
                 style = TextStyle(
                     color = white,
-                    fontSize = 28.sp,
+                    fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                 ),
             )
@@ -108,11 +128,11 @@ private fun StreakWidgetContent(profile: String, v: WidgetStore.ProfileView) {
             maxLines = 2,
             style = TextStyle(
                 color = mutedWhite,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             ),
-            modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp),
+            modifier = GlanceModifier.fillMaxWidth().padding(top = 1.dp),
         )
         Image(
             provider = ImageProvider(WidgetUpdater.moodDrawableRes(v.mood, profile)),

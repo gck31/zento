@@ -12,6 +12,7 @@ import { evaluateMascotState } from './mascot/mascotEngine';
 import { BACK_PRIORITY } from './hooks/backStack';
 import { useBackHandler } from './hooks/useBackUnwind';
 import { useAutoClear } from './hooks/useAutoClear';
+import { useQuoteSanctuary } from './hooks/useQuoteSanctuary';
 import { MascotHero } from './components/MascotHero';
 import { type EnvelopePayload } from './components/EnvelopeSealOverlay';
 import { AtmosphericBackdrop } from './components/AtmosphericBackdrop';
@@ -61,6 +62,7 @@ export function App() {
   const [shatterEvent, setShatterEvent] = useState<ShatterEvent | null>(null);
   const [envelopePayload, setEnvelopePayload] = useState<EnvelopePayload | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const quoteSanctuary = useQuoteSanctuary();
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
@@ -255,6 +257,9 @@ export function App() {
           <SyncPanel
             accent={accentColor} dynamicAppIcon={dynamicAppIcon}
             onToggleDynamicAppIcon={(enabled) => { setDynamicAppIcon(enabled); writeDynamicAppIconEnabled(enabled); }}
+            quoteCadence={quoteSanctuary.cadence}
+            onChangeQuoteCadence={quoteSanctuary.setCadence}
+            onPreviewQuote={quoteSanctuary.openPreview}
           />
         )}
       </main>
@@ -277,6 +282,7 @@ export function App() {
         onDeletedItem={(item) => { setJustCompleted(false); setUndoAction({ type: 'delete', item }); }}
         burstEvent={burstEvent} shatterEvent={shatterEvent} onClearShatter={clearShatter}
         envelopePayload={envelopePayload} onClearEnvelope={() => setEnvelopePayload(null)}
+        quoteOpen={quoteSanctuary.open} activeQuote={quoteSanctuary.quote} onDismissQuote={quoteSanctuary.dismiss}
       />
     </div>
   );
